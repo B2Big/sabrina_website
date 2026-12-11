@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db-services';
 import { fetchBlockingRanges } from '@/lib/booking';
-import { getAvailableSlots, parseDayDate, dayOfWeekOf, DEFAULT_AVAILABILITY } from '@/lib/slots';
+import { getAvailableSlots, getDaySlots, parseDayDate, dayOfWeekOf, DEFAULT_AVAILABILITY } from '@/lib/slots';
 
 /**
  * GET /api/slots?serviceId=xxx&date=YYYY-MM-DD
@@ -68,8 +68,8 @@ export async function GET(req: Request) {
       select: { startAt: true, endAt: true },
     });
 
-    // 4. Calcul des créneaux libres
-    const slots = getAvailableSlots({
+    // 4. Calcul des créneaux libres + grille complète du jour (vue Doctolib)
+    const slotInput = {
       dateStr,
       durationMinutes: service.durationMinutes,
       rules: rules.length > 0 ? rules : DEFAULT_AVAILABILITY.map((r) => ({ ...r, bufferMinutes: 0 })),
@@ -77,7 +77,10 @@ export async function GET(req: Request) {
       unavailabilities: blocking.unavailabilities.map((u) => ({ startAt: u.startAt, endAt: u.endAt })),
       bookings,
       now: new Date(),
-    });
+    };
+
+    const slots = getAvailableSlots(slotInput);
+    const overview = getDaySlots(slotInput);
 
     return NextResponse.json({
       date: dateStr,
@@ -85,6 +88,11 @@ export async function GET(req: Request) {
       durationMinutes: service.durationMinutes,
       dayOfWeek,
       slots: slots.map((s) => ({ start: s.start.toISOString(), end: s.end.toISOString() })),
+      overview: overview.map((s) => ({
+        start: s.start.toISOString(),
+        end: s.end.toISOString(),
+        status: s.status,
+      })),
     });
   } catch (error) {
     console.error('[SLOTS] Erreur lors du calcul des créneaux:', error);

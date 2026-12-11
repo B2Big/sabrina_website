@@ -135,15 +135,50 @@ function overlaps(aStart: number, aEnd: number, bStart: number, bEnd: number): b
   return aStart < bEnd && aEnd > bStart;
 }
 
+/** Statut d'un créneau du jour (vue type Doctolib) */
+export type DaySlotStatus = 'available' | 'booked' | 'unavailable';
+export type DaySlot = { start: Date; end: Date; status: DaySlotStatus };
+
+/** Fenêtres d'ouverture du jour (créneaux proposés OU horaires hebdo) */
+function getDayWindows(
+  input: SlotsInput,
+  day: { start: Date; end: Date },
+  dayOfWeek: number
+): { start: Date; end: Date; bufferMinutes: number }[] {
+  if (input.proposedSlots && input.proposedSlots.length > 0) {
+    // Mode "créneaux proposés par Sabrina" : ces créneaux remplacent les horaires hebdo
+    return input.proposedSlots
+      .filter(
+        (s) =>
+          s.startAt.getTime() >= day.start.getTime() &&
+          s.endAt.getTime() <= day.end.getTime() &&
+          s.endAt.getTime() > s.startAt.getTime()
+      )
+      .map((s) => ({ start: s.startAt, end: s.endAt, bufferMinutes: 0 }));
+  }
+
+  // Mode horaires hebdo (fallback : horaires par défaut)
+  const dayRules: AvailabilityRuleInput[] = input.rules.filter((r) => r.dayOfWeek === dayOfWeek);
+  const effectiveRules: AvailabilityRuleInput[] =
+    dayRules.length > 0
+      ? dayRules
+      : DEFAULT_AVAILABILITY.filter((r) => r.dayOfWeek === dayOfWeek).map((r) => ({
+          ...r,
+          bufferMinutes: 0,
+        }));
+
+  return effectiveRules.map((r) => ({
+    start: localTimeToUtc(day.start, r.startTime),
+    end: localTimeToUtc(day.start, r.endTime),
+    bufferMinutes: r.bufferMinutes,
+  }));
+}
+
 /**
- * Calcule les créneaux libres d'un jour donné pour une prestation.
- *
- * Logique : si Sabrina a proposé des créneaux précis pour ce jour
- * (`proposedSlots`), seuls ces créneaux sont découpés ; sinon on utilise les
- * règles hebdo du jour (ou les horaires par défaut). Puis exclusion des
- * indisponibilités, réservations (+ buffer) et créneaux passés.
+ * Génère la grille complète du jour avec le statut de chaque créneau
+ * (available / booked / unavailable) — la vue "Doctolib" du sélecteur.
  */
-export function getAvailableSlots(input: SlotsInput): TimeSlot[] {
+export function getDaySlots(input: SlotsInput): DaySlot[] {
   const { dateStr, durationMinutes, now = new Date() } = input;
 
   if (durationMinutes <= 0) return [];
@@ -154,38 +189,8 @@ export function getAvailableSlots(input: SlotsInput): TimeSlot[] {
   const dayOfWeek = dayOfWeekOf(dateStr);
   if (dayOfWeek === null) return [];
 
-  // Fenêtres d'ouverture du jour (start/end UTC + buffer)
-  let windows: { start: Date; end: Date; bufferMinutes: number }[] = [];
-
-  if (input.proposedSlots && input.proposedSlots.length > 0) {
-    // Mode "créneaux proposés par Sabrina" : ces créneaux remplacent les horaires hebdo
-    windows = input.proposedSlots
-      .filter(
-        (s) =>
-          s.startAt.getTime() >= day.start.getTime() &&
-          s.endAt.getTime() <= day.end.getTime() &&
-          s.endAt.getTime() > s.startAt.getTime()
-      )
-      .map((s) => ({ start: s.startAt, end: s.endAt, bufferMinutes: 0 }));
-  } else {
-    // Mode horaires hebdo (fallback : horaires par défaut)
-    const dayRules: AvailabilityRuleInput[] = input.rules.filter((r) => r.dayOfWeek === dayOfWeek);
-    const effectiveRules: AvailabilityRuleInput[] =
-      dayRules.length > 0
-        ? dayRules
-        : DEFAULT_AVAILABILITY.filter((r) => r.dayOfWeek === dayOfWeek).map((r) => ({
-            ...r,
-            bufferMinutes: 0,
-          }));
-
-    windows = effectiveRules.map((r) => ({
-      start: localTimeToUtc(day.start, r.startTime),
-      end: localTimeToUtc(day.start, r.endTime),
-      bufferMinutes: r.bufferMinutes,
-    }));
-  }
-
-  const slots: TimeSlot[] = [];
+  const windows = getDayWindows(input, day, dayOfWeek);
+  const result: DaySlot[] = [];
   const seen = new Set<string>();
 
   for (const win of windows) {
@@ -201,28 +206,47 @@ export function getAvailableSlots(input: SlotsInput): TimeSlot[] {
       const slotStart = t;
       const slotEnd = t + durationMinutes * 60000;
 
+      const key = `${slotStart}-${slotEnd}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
       // Déjà passé ?
-      if (slotStart <= now.getTime()) continue;
+      if (slotStart <= now.getTime()) {
+        result.push({ start: new Date(slotStart), end: new Date(slotEnd), status: 'unavailable' });
+        continue;
+      }
 
       // Chevauche une indisponibilité ?
       const blockedByUnavailability = input.unavailabilities.some((u) =>
         overlaps(slotStart, slotEnd, u.startAt.getTime(), u.endAt.getTime())
       );
-      if (blockedByUnavailability) continue;
+      if (blockedByUnavailability) {
+        result.push({ start: new Date(slotStart), end: new Date(slotEnd), status: 'unavailable' });
+        continue;
+      }
 
       // Chevauche une réservation existante (+ buffer autour) ?
       const blockedByBooking = input.bookings.some((b) =>
         overlaps(slotStart, slotEnd, b.startAt.getTime() - bufferMs, b.endAt.getTime() + bufferMs)
       );
-      if (blockedByBooking) continue;
+      if (blockedByBooking) {
+        result.push({ start: new Date(slotStart), end: new Date(slotEnd), status: 'booked' });
+        continue;
+      }
 
-      const key = `${slotStart}-${slotEnd}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-
-      slots.push({ start: new Date(slotStart), end: new Date(slotEnd) });
+      result.push({ start: new Date(slotStart), end: new Date(slotEnd), status: 'available' });
     }
   }
 
-  return slots.sort((a, b) => a.start.getTime() - b.start.getTime());
+  return result.sort((a, b) => a.start.getTime() - b.start.getTime());
+}
+
+/**
+ * Calcule les créneaux libres d'un jour donné pour une prestation
+ * (filtrés depuis la grille complète de getDaySlots).
+ */
+export function getAvailableSlots(input: SlotsInput): TimeSlot[] {
+  return getDaySlots(input)
+    .filter((s) => s.status === 'available')
+    .map((s) => ({ start: s.start, end: s.end }));
 }
