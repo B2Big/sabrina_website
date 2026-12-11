@@ -8,13 +8,14 @@ Règles du projet. **À lire avant toute action.** Ces règles s'appliquent à t
 
 Le site est **EN LIGNE** sur https://www.sab-fit.com (Netlify). La boutique (réservations, paiements Stripe, emails Resend) est **active** avec de vrais clients.
 
-### 1. Git : AUCUN push sans autorisation explicite
+### 1. Git : AUCUN commit ni push sans autorisation explicite
 
-- ❌ **Interdit** : `git push`, `git push --force`, `git reset --hard`, `git rebase`, `git push origin main` — sauf si l'utilisateur l'a **explicitement demandé dans la conversation en cours**.
-- ✅ **Autorisé** : commits locaux, création de branches locales (`git checkout -b feature/...`).
+- ❌ **Interdit sans autorisation explicite dans la conversation en cours** : `git commit`, `git push`, `git push --force`, `git reset --hard`, `git rebase`.
+- ✅ **Autorisé sans demander** : modifications de fichiers en local, création de branches locales, build local, tests locaux.
 - Les chantiers importants se font sur une **branche dédiée**, jamais directement sur `main`.
 - Avant tout push autorisé : `npm run build` doit passer sans erreur.
 - Ne jamais réécrire l'historique sans demande explicite (le repo contient l'historique de production).
+- En phase de test local : travailler sur le dev server, ne rien committer tant que l'utilisateur n'a pas validé.
 
 ### 2. Base de données de production (Supabase)
 
@@ -49,7 +50,7 @@ Le site est **EN LIGNE** sur https://www.sab-fit.com (Netlify). La boutique (ré
 
 ## ✅ Récap rapide pour chaque session
 
-1. Le site est en production → **aucun push sans autorisation explicite de l'utilisateur**.
-2. Commits locaux OK, branches locales OK, build local OK.
+1. Le site est en production → **aucun commit ni push sans autorisation explicite de l'utilisateur**.
+2. Modifications locales OK, branches locales OK, build local OK, dev server OK.
 3. Base de prod, secrets et migrations : touche à rien sans feu vert.
 4. Mets à jour `docs/sessions/` en fin de session.

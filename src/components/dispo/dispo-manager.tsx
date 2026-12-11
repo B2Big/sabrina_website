@@ -13,6 +13,19 @@ const HOURS = ['08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18',
 const MORNING = ['08', '09', '10', '11', '12'];
 const AFTERNOON = ['13', '14', '15', '16', '17', '18', '19'];
 
+type ReservationInfo = {
+  id: string;
+  startAt: string | null;
+  endAt: string | null;
+  customerName: string;
+  customerPhone: string;
+  serviceTitle: string;
+  totalAmount: number;
+  paymentMethod: string;
+  status: string;
+  message: string | null;
+};
+
 const DAY_LABELS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 
 function parisDateKey(d: Date): string {
@@ -29,9 +42,12 @@ export function DispoManager({ token }: { token: string }) {
   const [weekOffset, setWeekOffset] = useState(0);
   const [proposed, setProposed] = useState<Record<string, Set<string>>>({});
   const [booked, setBooked] = useState<Record<string, Set<string>>>({});
+  const [reservationByCell, setReservationByCell] = useState<Record<string, ReservationInfo>>({});
+  const [selectedReservation, setSelectedReservation] = useState<ReservationInfo | null>(null);
   const [closedDays, setClosedDays] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -62,8 +78,9 @@ export function DispoManager({ token }: { token: string }) {
       }
       setProposed(prop);
 
-      // Heures réservées par jour (verrouillées)
+      // Heures réservées par jour (verrouillées) + réservation liée à chaque case
       const bk: Record<string, Set<string>> = {};
+      const byCell: Record<string, ReservationInfo> = {};
       for (const r of data.reservations) {
         if (!r.startAt) continue;
         const start = new Date(r.startAt);
@@ -74,9 +91,13 @@ export function DispoManager({ token }: { token: string }) {
         if (!bk[key]) bk[key] = new Set();
         const startIdx = Math.max(HOURS.indexOf(startH), 0);
         const endIdx = Math.min(HOURS.indexOf(endH), HOURS.length);
-        for (let i = startIdx; i < endIdx; i++) bk[key].add(HOURS[i]);
+        for (let i = startIdx; i < endIdx; i++) {
+          bk[key].add(HOURS[i]);
+          byCell[`${key}-${HOURS[i]}`] = r as ReservationInfo;
+        }
       }
       setBooked(bk);
+      setReservationByCell(byCell);
 
       // Jours fermés (indispo large)
       const closed = new Set<string>();
@@ -97,8 +118,9 @@ export function DispoManager({ token }: { token: string }) {
   }, [load]);
 
   const toggle = async (day: string, hour: string) => {
-    if (busy) return;
-    setBusy(true);
+    const key = `${day}-${hour}`;
+    if (pending) return;
+    setPending(key);
     setError(null);
     setNotice(null);
     try {
@@ -116,7 +138,7 @@ export function DispoManager({ token }: { token: string }) {
     } catch {
       setError('Erreur réseau');
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   };
 
@@ -250,31 +272,36 @@ export function DispoManager({ token }: { token: string }) {
             </div>
 
             {/* Lignes d'heures */}
-            {HOURS.map((hour) => (
+            {HOURS.map((hour) => {
+              const hourLabel = `${parseInt(hour, 10)}h`;
+              return (
               <div key={hour} className="grid grid-cols-7 gap-1 mb-1">
                 {days.map((day) => {
                   const isProposed = proposed[day]?.has(hour) ?? false;
                   const isBooked = booked[day]?.has(hour) ?? false;
                   const isClosed = closedDays.has(day);
+                  const isPending = pending === `${day}-${hour}`;
 
                   if (isBooked) {
                     return (
-                      <div
+                      <button
                         key={day}
-                        className="min-h-[36px] rounded-md bg-rose-100 border border-rose-200 flex items-center justify-center text-[10px] font-black text-rose-500 select-none"
-                        title="Réservé"
+                        type="button"
+                        onClick={() => setSelectedReservation(reservationByCell[`${day}-${hour}`] ?? null)}
+                        className="min-h-[40px] rounded-md bg-rose-100 border border-rose-200 flex items-center justify-center text-[11px] font-black text-rose-500 select-none active:scale-95 transition-all"
+                        title="Voir la fiche"
                       >
-                        ✕
-                      </div>
+                        {hourLabel}
+                      </button>
                     );
                   }
                   if (isClosed) {
                     return (
                       <div
                         key={day}
-                        className="min-h-[36px] rounded-md bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-300 select-none"
+                        className="min-h-[40px] rounded-md bg-slate-100 flex items-center justify-center text-[11px] font-bold text-slate-300 select-none"
                       >
-                        —
+                        {hourLabel}
                       </div>
                     );
                   }
@@ -282,20 +309,21 @@ export function DispoManager({ token }: { token: string }) {
                     <button
                       key={day}
                       type="button"
-                      disabled={busy}
+                      disabled={isPending || busy}
                       onClick={() => toggle(day, hour)}
-                      className={`min-h-[36px] rounded-md border-2 text-[11px] font-black transition-all active:scale-95 disabled:opacity-60 ${
+                      className={`min-h-[40px] rounded-md border-2 text-[11px] font-black transition-all active:scale-95 ${
                         isProposed
                           ? 'bg-training text-white border-training shadow-sm'
-                          : 'bg-white border-slate-200 text-slate-400 hover:border-training'
-                      }`}
+                          : 'bg-white border-slate-200 text-slate-500 hover:border-training'
+                      } ${isPending ? 'opacity-40' : ''}`}
                     >
-                      {isProposed ? hour : ''}
+                      {hourLabel}
                     </button>
                   );
                 })}
               </div>
-            ))}
+              );
+            })}
 
             {/* Ligne heure + boutons groupés */}
             <div className="grid grid-cols-7 gap-1 mt-1">
@@ -390,6 +418,89 @@ export function DispoManager({ token }: { token: string }) {
         <p className="text-center text-[11px] text-slate-400 font-medium">
           Un créneau proposé = 1 heure. Les clientes ne voient que les heures que vous proposez.
         </p>
+
+        {/* Fiche cliente (tap sur une case réservée) */}
+        {selectedReservation && (
+          <div
+            className="fixed inset-0 z-50 bg-black/40 flex items-end justify-center"
+            onClick={() => setSelectedReservation(null)}
+          >
+            <div
+              className="w-full max-w-lg bg-white rounded-t-3xl p-6 shadow-2xl space-y-4 animate-in slide-in-from-bottom-5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-black text-slate-900">Fiche réservation</h2>
+                <button
+                  type="button"
+                  onClick={() => setSelectedReservation(null)}
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-slate-100 text-slate-500 font-black"
+                  aria-label="Fermer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-black text-slate-900 text-lg">{selectedReservation.customerName}</p>
+                    <p className="text-sm font-bold text-slate-500">
+                      {selectedReservation.startAt
+                        ? new Date(selectedReservation.startAt).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) +
+                          ' · ' +
+                          new Date(selectedReservation.startAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })
+                        : ''}
+                    </p>
+                  </div>
+                  <span
+                    className={`px-3 py-1.5 rounded-full text-xs font-black shrink-0 ${
+                      selectedReservation.status === 'paye_confirme'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'bg-amber-100 text-amber-700'
+                    }`}
+                  >
+                    {selectedReservation.status === 'paye_confirme'
+                      ? 'Payée ✓'
+                      : selectedReservation.paymentMethod === 'stripe'
+                        ? 'Paiement en attente'
+                        : 'Sur place'}
+                  </span>
+                </div>
+
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+                  <div>
+                    <p className="text-[11px] font-black text-slate-400 uppercase">Prestation</p>
+                    <p className="font-bold text-slate-800">{selectedReservation.serviceTitle}</p>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-[11px] font-black text-slate-400 uppercase">Montant</p>
+                      <p className="font-black text-slate-900">{selectedReservation.totalAmount} €</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[11px] font-black text-slate-400 uppercase">Téléphone</p>
+                      <p className="font-bold text-slate-800">{selectedReservation.customerPhone}</p>
+                    </div>
+                  </div>
+                  {selectedReservation.message && (
+                    <div>
+                      <p className="text-[11px] font-black text-slate-400 uppercase">Infos santé / besoins</p>
+                      <p className="text-sm font-medium text-slate-700">{selectedReservation.message}</p>
+                    </div>
+                  )}
+                </div>
+
+                <a
+                  href={`tel:${selectedReservation.customerPhone.replace(/\s/g, '')}`}
+                  className="flex items-center justify-center gap-2 min-h-[56px] rounded-2xl bg-emerald-500 text-white font-black text-lg shadow-xl shadow-emerald-200 hover:bg-emerald-600 transition-colors"
+                >
+                  📞 Appeler {selectedReservation.customerName.split(' ')[0]}
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

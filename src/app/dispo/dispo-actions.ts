@@ -53,7 +53,18 @@ export async function dispoGetData(token: string) {
           { status: { not: 'annule' } },
         ],
       },
-      select: { startAt: true, endAt: true },
+      select: {
+        id: true,
+        startAt: true,
+        endAt: true,
+        customerName: true,
+        customerPhone: true,
+        serviceTitle: true,
+        totalAmount: true,
+        paymentMethod: true,
+        status: true,
+        message: true,
+      },
     }),
   ])
 
@@ -76,8 +87,16 @@ export async function dispoGetData(token: string) {
       endTime: r.endTime,
     })),
     reservations: reservations.map((r) => ({
+      id: r.id,
       startAt: r.startAt ? r.startAt.toISOString() : null,
       endAt: r.endAt ? r.endAt.toISOString() : null,
+      customerName: r.customerName,
+      customerPhone: r.customerPhone,
+      serviceTitle: r.serviceTitle,
+      totalAmount: r.totalAmount,
+      paymentMethod: r.paymentMethod,
+      status: r.status,
+      message: r.message,
     })),
   }
 }
