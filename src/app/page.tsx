@@ -151,7 +151,7 @@ export default async function Home() {
             <header className="flex flex-col lg:flex-row-reverse items-center justify-between mb-20 gap-12">
                <div className="space-y-6 lg:w-1/2 text-center lg:text-right relative">
                 <span className="inline-block px-4 py-1.5 rounded-full bg-care text-white font-bold text-xs uppercase tracking-widest shadow-lg shadow-care/30">
-                  Self Care
+                  Self Care · Réservé aux femmes
                 </span>
                 <h2 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-slate-900 tracking-tighter leading-[0.9]" itemProp="name">
                   Massage & <br/>
@@ -160,7 +160,7 @@ export default async function Home() {
                   </span>
                 </h2>
                 <p className="text-slate-600 text-base md:text-lg font-medium leading-relaxed max-w-md mx-auto lg:ml-auto lg:mr-0 backdrop-blur-sm bg-white/30 p-4 rounded-xl border border-white/40" itemProp="description">
-                  Massages bien-être à domicile dans le Var (83). 
+                  Massages bien-être à domicile dans le Var (83), réservés aux femmes. 
                   <span className="block mt-2 font-bold text-slate-900">
                     Madérothérapie, drainage lymphatique, massage sportif.
                   </span>

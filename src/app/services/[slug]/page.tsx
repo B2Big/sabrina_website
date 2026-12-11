@@ -215,6 +215,12 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
             {isCoaching ? 'Coaching Sportif' : 'Massage & Soins'}
           </span>
 
+          {!isCoaching && (
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-100 text-rose-600 font-bold text-xs uppercase tracking-widest border border-rose-200 ml-2">
+              Réservé aux femmes
+            </span>
+          )}
+
           <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900 mt-4 leading-[1.05]">
             {service.title}{' '}
             <span className={`text-transparent bg-clip-text bg-gradient-to-r ${accentGradient}`}>

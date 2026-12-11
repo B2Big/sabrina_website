@@ -64,7 +64,7 @@ export function MassageAmbiance() {
             transition={{ duration: 0.7, delay: 0.1 }}
           >
             <span className="inline-block px-4 py-1.5 rounded-full bg-care text-white font-bold text-xs uppercase tracking-widest shadow-lg shadow-care/30">
-              Détente
+              Détente · Réservé aux femmes
             </span>
 
             <h2 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tighter text-slate-900 mt-6 leading-[0.9]">
@@ -75,7 +75,7 @@ export function MassageAmbiance() {
             </h2>
 
             <p className="text-slate-600 text-lg md:text-xl font-medium leading-relaxed mt-6 max-w-lg">
-              Chaque soin est une parenthèse de détente. Techniques personnalisées selon vos besoins : récupération sportive, drainage, ou pure relaxation.
+              Chaque soin est une parenthèse de détente, réservée aux femmes. Techniques personnalisées selon vos besoins : récupération sportive, drainage, ou pure relaxation.
             </p>
 
             {/* Technique pills */}

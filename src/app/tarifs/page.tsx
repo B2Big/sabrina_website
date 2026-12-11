@@ -177,7 +177,7 @@ export default async function TarifsPage() {
         </header>
 
         {renderGroup('Coaching sportif', coaching, true)}
-        {renderGroup('Massages & soins', massage, false)}
+        {renderGroup('Massages & soins — réservés aux femmes', massage, false)}
 
         {/* Note paiement */}
         <section className="bg-slate-900 text-white rounded-3xl p-8 md:p-10 text-center">
