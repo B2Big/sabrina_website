@@ -328,7 +328,7 @@ export async function getBookingData() {
   const now = new Date()
   const horizon = new Date(now.getTime() + 30 * 24 * 3600 * 1000)
 
-  const [reservations, unavailabilities, rules] = await Promise.all([
+  const [reservations, unavailabilities, rules, availabilitySlots] = await Promise.all([
     prisma.reservation.findMany({
       where: {
         AND: [
@@ -346,6 +346,10 @@ export async function getBookingData() {
     }),
     prisma.availabilityRule.findMany({
       orderBy: { dayOfWeek: 'asc' },
+    }),
+    prisma.availabilitySlot.findMany({
+      where: { endAt: { gte: now } },
+      orderBy: { startAt: 'asc' },
     }),
   ])
 
@@ -376,6 +380,11 @@ export async function getBookingData() {
       endTime: r.endTime,
       bufferMinutes: r.bufferMinutes,
       isActive: r.isActive,
+    })),
+    availabilitySlots: availabilitySlots.map((s) => ({
+      id: s.id,
+      startAt: s.startAt.toISOString(),
+      endAt: s.endAt.toISOString(),
     })),
   }
 }
@@ -488,6 +497,46 @@ export async function cancelReservation(id: string) {
 
   await logAdminAction(user.id, user.email, 'CLEANUP_DATA', 'Reservation', id, {
     booking: 'cancel',
+  })
+
+  revalidatePath('/admin')
+  return { success: true }
+}
+
+// ============================================
+// BOOKING — CRÉNEAUX PROPOSÉS PAR SABRINA
+// ============================================
+
+export async function addAvailabilitySlot(input: { start: string; end: string }) {
+  const user = await requireAdmin()
+
+  const start = new Date(input.start)
+  const end = new Date(input.end)
+  if (isNaN(start.getTime()) || isNaN(end.getTime()) || end.getTime() <= start.getTime()) {
+    return { success: false, error: 'Créneau invalide' }
+  }
+
+  await prisma.availabilitySlot.create({
+    data: { startAt: start, endAt: end },
+  })
+
+  await logAdminAction(user.id, user.email, 'CLEANUP_DATA', 'AvailabilitySlot', undefined, {
+    booking: 'propose-slot',
+    start: input.start,
+    end: input.end,
+  })
+
+  revalidatePath('/admin')
+  return { success: true }
+}
+
+export async function removeAvailabilitySlot(id: string) {
+  const user = await requireAdmin()
+
+  await prisma.availabilitySlot.deleteMany({ where: { id } })
+
+  await logAdminAction(user.id, user.email, 'CLEANUP_DATA', 'AvailabilitySlot', id, {
+    booking: 'remove-slot',
   })
 
   revalidatePath('/admin')

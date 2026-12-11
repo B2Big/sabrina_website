@@ -60,11 +60,20 @@ export async function GET(req: Request) {
     const blocking = await fetchBlockingRanges(day.start, day.end);
     const bookings = [...blocking.bookings, ...blocking.locks.map((l) => ({ startAt: l.startAt, endAt: l.endAt }))];
 
+    // 3b. Créneaux proposés ponctuellement par Sabrina (ils priment sur les horaires hebdo)
+    const proposedSlots = await prisma.availabilitySlot.findMany({
+      where: {
+        AND: [{ startAt: { lt: day.end } }, { endAt: { gt: day.start } }],
+      },
+      select: { startAt: true, endAt: true },
+    });
+
     // 4. Calcul des créneaux libres
     const slots = getAvailableSlots({
       dateStr,
       durationMinutes: service.durationMinutes,
       rules: rules.length > 0 ? rules : DEFAULT_AVAILABILITY.map((r) => ({ ...r, bufferMinutes: 0 })),
+      proposedSlots: proposedSlots.map((s) => ({ startAt: s.startAt, endAt: s.endAt })),
       unavailabilities: blocking.unavailabilities.map((u) => ({ startAt: u.startAt, endAt: u.endAt })),
       bookings,
       now: new Date(),

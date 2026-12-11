@@ -20,6 +20,9 @@ export type SlotsInput = {
   dateStr: string; // "YYYY-MM-DD" (jour local Europe/Paris)
   durationMinutes: number; // durée d'une prestation
   rules: AvailabilityRuleInput[];
+  // Créneaux explicitement proposés par Sabrina pour CE jour : s'ils existent,
+  // ils remplacent les horaires hebdo (disponibilités à la demande).
+  proposedSlots?: { startAt: Date; endAt: Date }[];
   unavailabilities: { startAt: Date; endAt: Date }[];
   bookings: { startAt: Date; endAt: Date }[];
   now?: Date;
@@ -135,10 +138,10 @@ function overlaps(aStart: number, aEnd: number, bStart: number, bEnd: number): b
 /**
  * Calcule les créneaux libres d'un jour donné pour une prestation.
  *
- * Logique : pour chaque règle d'ouverture du jour (ou les horaires par défaut),
- * découper des slots de `durationMinutes` (pas de STEP_MINUTES), puis exclure
- * ceux qui chevauchent une indisponibilité ou une réservation existante
- * (avec la marge buffer de la règle), et ceux déjà passés.
+ * Logique : si Sabrina a proposé des créneaux précis pour ce jour
+ * (`proposedSlots`), seuls ces créneaux sont découpés ; sinon on utilise les
+ * règles hebdo du jour (ou les horaires par défaut). Puis exclusion des
+ * indisponibilités, réservations (+ buffer) et créneaux passés.
  */
 export function getAvailableSlots(input: SlotsInput): TimeSlot[] {
   const { dateStr, durationMinutes, now = new Date() } = input;
@@ -151,29 +154,48 @@ export function getAvailableSlots(input: SlotsInput): TimeSlot[] {
   const dayOfWeek = dayOfWeekOf(dateStr);
   if (dayOfWeek === null) return [];
 
-  // Règles du jour (fallback : horaires par défaut)
-  const dayRules: AvailabilityRuleInput[] = input.rules.filter((r) => r.dayOfWeek === dayOfWeek);
-  const effectiveRules: AvailabilityRuleInput[] =
-    dayRules.length > 0
-      ? dayRules
-      : DEFAULT_AVAILABILITY.filter((r) => r.dayOfWeek === dayOfWeek).map((r) => ({
-          ...r,
-          bufferMinutes: 0,
-        }));
+  // Fenêtres d'ouverture du jour (start/end UTC + buffer)
+  let windows: { start: Date; end: Date; bufferMinutes: number }[] = [];
+
+  if (input.proposedSlots && input.proposedSlots.length > 0) {
+    // Mode "créneaux proposés par Sabrina" : ces créneaux remplacent les horaires hebdo
+    windows = input.proposedSlots
+      .filter(
+        (s) =>
+          s.startAt.getTime() >= day.start.getTime() &&
+          s.endAt.getTime() <= day.end.getTime() &&
+          s.endAt.getTime() > s.startAt.getTime()
+      )
+      .map((s) => ({ start: s.startAt, end: s.endAt, bufferMinutes: 0 }));
+  } else {
+    // Mode horaires hebdo (fallback : horaires par défaut)
+    const dayRules: AvailabilityRuleInput[] = input.rules.filter((r) => r.dayOfWeek === dayOfWeek);
+    const effectiveRules: AvailabilityRuleInput[] =
+      dayRules.length > 0
+        ? dayRules
+        : DEFAULT_AVAILABILITY.filter((r) => r.dayOfWeek === dayOfWeek).map((r) => ({
+            ...r,
+            bufferMinutes: 0,
+          }));
+
+    windows = effectiveRules.map((r) => ({
+      start: localTimeToUtc(day.start, r.startTime),
+      end: localTimeToUtc(day.start, r.endTime),
+      bufferMinutes: r.bufferMinutes,
+    }));
+  }
 
   const slots: TimeSlot[] = [];
   const seen = new Set<string>();
 
-  for (const rule of effectiveRules) {
-    const ruleStart = localTimeToUtc(day.start, rule.startTime);
-    const ruleEnd = localTimeToUtc(day.start, rule.endTime);
-    if (ruleEnd.getTime() <= ruleStart.getTime()) continue;
+  for (const win of windows) {
+    if (win.end.getTime() <= win.start.getTime()) continue;
 
-    const bufferMs = rule.bufferMinutes * 60000;
+    const bufferMs = win.bufferMinutes * 60000;
 
     for (
-      let t = ruleStart.getTime();
-      t + durationMinutes * 60000 <= ruleEnd.getTime();
+      let t = win.start.getTime();
+      t + durationMinutes * 60000 <= win.end.getTime();
       t += STEP_MINUTES * 60000
     ) {
       const slotStart = t;

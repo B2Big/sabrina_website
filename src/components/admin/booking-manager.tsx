@@ -1,13 +1,15 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Phone, X, Loader2, Calendar, Clock, ShieldAlert, Ban, CheckCircle2, RefreshCw, Link2, Unlink } from 'lucide-react';
+import { Phone, X, Loader2, Calendar, Clock, ShieldAlert, Ban, CheckCircle2, RefreshCw, Link2, Unlink, Plus } from 'lucide-react';
 import {
   getBookingData,
   addUnavailability,
   removeUnavailability,
   saveAvailabilityRule,
   cancelReservation,
+  addAvailabilitySlot,
+  removeAvailabilitySlot,
 } from '@/app/admin/actions';
 
 type BookingReservation = {
@@ -64,6 +66,7 @@ export function BookingManager() {
   const [reservations, setReservations] = useState<BookingReservation[]>([]);
   const [unavailabilities, setUnavailabilities] = useState<BookingUnavailability[]>([]);
   const [rules, setRules] = useState<BookingRule[]>([]);
+  const [availabilitySlots, setAvailabilitySlots] = useState<{ id: string; startAt: string; endAt: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dayOffset, setDayOffset] = useState(0);
@@ -71,6 +74,11 @@ export function BookingManager() {
   const [calendarConnected, setCalendarConnected] = useState(false);
   const [calendarEmail, setCalendarEmail] = useState<string | null>(null);
   const [calendarBusy, setCalendarBusy] = useState(false);
+
+  // Formulaire "Proposer un créneau"
+  const [slotDate, setSlotDate] = useState('');
+  const [slotStartTime, setSlotStartTime] = useState('09:00');
+  const [slotEndTime, setSlotEndTime] = useState('10:00');
 
   const loadCalendarStatus = useCallback(async () => {
     try {
@@ -131,6 +139,7 @@ export function BookingManager() {
       setReservations(data.reservations);
       setUnavailabilities(data.unavailabilities);
       setRules(data.rules);
+      setAvailabilitySlots(data.availabilitySlots ?? []);
     } catch (e) {
       setError('Impossible de charger les réservations');
     } finally {
@@ -175,6 +184,36 @@ export function BookingManager() {
   const unblock = async (id: string) => {
     setBusy(id);
     await removeUnavailability(id);
+    await load();
+    setBusy(null);
+  };
+
+  const proposeSlot = async () => {
+    if (!slotDate || !slotStartTime || !slotEndTime) {
+      setError('Renseignez la date et les heures du créneau');
+      return;
+    }
+    const start = new Date(`${slotDate}T${slotStartTime}:00`);
+    const end = new Date(`${slotDate}T${slotEndTime}:00`);
+    if (end.getTime() <= start.getTime()) {
+      setError('L\'heure de fin doit être après l\'heure de début');
+      return;
+    }
+    setBusy('propose-slot');
+    setError(null);
+    const result = await addAvailabilitySlot({ start: start.toISOString(), end: end.toISOString() });
+    if (!result.success) {
+      setError(result.error || 'Erreur lors de l\'ajout du créneau');
+    } else {
+      setSlotDate('');
+    }
+    setBusy(null);
+    await load();
+  };
+
+  const removeSlot = async (id: string) => {
+    setBusy(id);
+    await removeAvailabilitySlot(id);
     await load();
     setBusy(null);
   };
@@ -387,6 +426,72 @@ export function BookingManager() {
                 >
                   {busy === u.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                   Libérer
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ==== 3b. PROPOSER UN CRÉNEAU (dispo à la demande) ==== */}
+      <div>
+        <h4 className="font-black text-slate-900 mb-3 flex items-center gap-2">
+          <Calendar className="w-5 h-5 text-emerald-500" />
+          Proposer un créneau
+        </h4>
+        <div className="bg-white border-2 border-slate-200 rounded-2xl p-4 space-y-3">
+          <div className="grid grid-cols-3 gap-2">
+            <input
+              type="date"
+              value={slotDate}
+              min={new Date().toLocaleDateString('en-CA')}
+              onChange={(e) => setSlotDate(e.target.value)}
+              className="min-h-[44px] px-2 rounded-lg border-2 border-slate-200 text-sm font-bold text-slate-700 col-span-3 sm:col-span-1"
+            />
+            <input
+              type="time"
+              value={slotStartTime}
+              onChange={(e) => setSlotStartTime(e.target.value)}
+              className="min-h-[44px] px-2 rounded-lg border-2 border-slate-200 text-sm font-bold text-slate-700"
+            />
+            <input
+              type="time"
+              value={slotEndTime}
+              onChange={(e) => setSlotEndTime(e.target.value)}
+              className="min-h-[44px] px-2 rounded-lg border-2 border-slate-200 text-sm font-bold text-slate-700"
+            />
+          </div>
+          <button
+            onClick={proposeSlot}
+            disabled={busy === 'propose-slot'}
+            className="w-full flex items-center justify-center gap-2 min-h-[48px] rounded-xl bg-emerald-500 text-white font-black shadow-lg shadow-emerald-200 hover:bg-emerald-600 disabled:opacity-50"
+          >
+            {busy === 'propose-slot' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
+            Proposer ce créneau aux clientes
+          </button>
+          <p className="text-[11px] text-slate-400 font-medium">
+            Quand des créneaux sont proposés pour un jour, seuls ces créneaux sont réservables (les horaires hebdo de ce jour sont ignorés).
+          </p>
+        </div>
+
+        {availabilitySlots.length > 0 && (
+          <div className="mt-3 space-y-2">
+            <p className="text-xs font-black text-slate-500 uppercase tracking-wide">Créneaux proposés à venir</p>
+            {availabilitySlots.slice(0, 12).map((slot) => (
+              <div key={slot.id} className="flex items-center justify-between gap-3 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
+                <div className="flex items-center gap-2 text-slate-700 text-sm font-bold">
+                  <Clock className="w-4 h-4 text-emerald-500" />
+                  {new Date(slot.startAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' })}
+                  {' '}
+                  {timeOf(slot.startAt)} – {timeOf(slot.endAt)}
+                </div>
+                <button
+                  onClick={() => removeSlot(slot.id)}
+                  disabled={busy === slot.id}
+                  className="flex items-center gap-1 min-h-[44px] px-3 rounded-lg text-slate-500 font-bold text-sm hover:bg-emerald-100 disabled:opacity-50"
+                >
+                  {busy === slot.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
+                  Retirer
                 </button>
               </div>
             ))}
