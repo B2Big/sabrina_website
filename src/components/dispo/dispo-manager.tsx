@@ -1,44 +1,90 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { Loader2, Plus, X, Calendar, Clock, Lock } from 'lucide-react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Loader2, ChevronLeft, ChevronRight, Lock, Calendar } from 'lucide-react';
 import {
   dispoGetData,
-  dispoAddSlot,
-  dispoRemoveSlot,
+  dispoToggleHour,
   dispoCloseDay,
   dispoRemoveUnavailability,
 } from '@/app/dispo/dispo-actions';
 
-type Slot = { id: string; startAt: string; endAt: string };
-type Unavailability = { id: string; startAt: string; endAt: string; reason: string | null };
+const HOURS = ['08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'];
+const MORNING = ['08', '09', '10', '11', '12'];
+const AFTERNOON = ['13', '14', '15', '16', '17', '18', '19'];
 
-function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
+const DAY_LABELS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+
+function parisDateKey(d: Date): string {
+  return d.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 }
-function fmtTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+
+function todayStart(): Date {
+  const now = new Date();
+  const key = parisDateKey(now);
+  return new Date(`${key}T00:00:00`);
 }
 
 export function DispoManager({ token }: { token: string }) {
-  const [slots, setSlots] = useState<Slot[]>([]);
-  const [closed, setClosed] = useState<Unavailability[]>([]);
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [proposed, setProposed] = useState<Record<string, Set<string>>>({});
+  const [booked, setBooked] = useState<Record<string, Set<string>>>({});
+  const [closedDays, setClosedDays] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const [date, setDate] = useState('');
-  const [startTime, setStartTime] = useState('09:00');
-  const [endTime, setEndTime] = useState('10:00');
-  const [closeDate, setCloseDate] = useState('');
+  const days = useMemo(() => {
+    const start = todayStart();
+    start.setDate(start.getDate() + weekOffset * 7);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      return parisDateKey(d);
+    });
+  }, [weekOffset]);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const data = await dispoGetData(token);
-      setSlots(data.availabilitySlots);
-      setClosed(data.unavailabilities);
+
+      // Heures proposées par jour
+      const prop: Record<string, Set<string>> = {};
+      for (const s of data.availabilitySlots) {
+        const key = parisDateKey(new Date(s.startAt));
+        const hour = new Date(s.startAt).toLocaleTimeString('fr-FR', {
+          hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Paris',
+        }).slice(0, 2);
+        if (!prop[key]) prop[key] = new Set();
+        prop[key].add(hour);
+      }
+      setProposed(prop);
+
+      // Heures réservées par jour (verrouillées)
+      const bk: Record<string, Set<string>> = {};
+      for (const r of data.reservations) {
+        if (!r.startAt) continue;
+        const start = new Date(r.startAt);
+        const end = new Date(r.endAt || r.startAt);
+        const key = parisDateKey(start);
+        const startH = start.toLocaleTimeString('fr-FR', { hour: '2-digit', hour12: false, timeZone: 'Europe/Paris' }).slice(0, 2);
+        const endH = end.toLocaleTimeString('fr-FR', { hour: '2-digit', hour12: false, timeZone: 'Europe/Paris' }).slice(0, 2);
+        if (!bk[key]) bk[key] = new Set();
+        const startIdx = Math.max(HOURS.indexOf(startH), 0);
+        const endIdx = Math.min(HOURS.indexOf(endH), HOURS.length);
+        for (let i = startIdx; i < endIdx; i++) bk[key].add(HOURS[i]);
+      }
+      setBooked(bk);
+
+      // Jours fermés (indispo large)
+      const closed = new Set<string>();
+      for (const u of data.unavailabilities) {
+        const key = parisDateKey(new Date(u.startAt));
+        closed.add(key);
+      }
+      setClosedDays(closed);
     } catch {
       setError('Erreur de chargement');
     } finally {
@@ -50,61 +96,81 @@ export function DispoManager({ token }: { token: string }) {
     load();
   }, [load]);
 
-  const propose = async () => {
-    if (!date) {
-      setError('Choisissez une date');
-      return;
-    }
-    setBusy('propose');
+  const toggle = async (day: string, hour: string) => {
+    if (busy) return;
+    setBusy(true);
     setError(null);
     setNotice(null);
-    const start = new Date(`${date}T${startTime}:00`);
-    const end = new Date(`${date}T${endTime}:00`);
-    if (end.getTime() <= start.getTime()) {
-      setError('L\'heure de fin doit être après l\'heure de début');
-      setBusy(null);
-      return;
+    try {
+      const result = await dispoToggleHour(token, day, hour);
+      if (!result.success) {
+        setError(result.error || 'Erreur');
+      } else {
+        setProposed((prev) => {
+          const set = new Set(prev[day] ?? []);
+          if (result.state === 'added') set.add(hour);
+          else set.delete(hour);
+          return { ...prev, [day]: set };
+        });
+      }
+    } catch {
+      setError('Erreur réseau');
+    } finally {
+      setBusy(false);
     }
-    const result = await dispoAddSlot(token, start.toISOString(), end.toISOString());
-    if (!result.success) setError(result.error || 'Erreur');
-    else {
-      setNotice('Créneau proposé — visible sur le site ✅');
-      setDate('');
-    }
-    setBusy(null);
-    await load();
   };
 
-  const removeSlot = async (id: string) => {
-    setBusy(id);
-    await dispoRemoveSlot(token, id);
-    setBusy(null);
-    await load();
-  };
-
-  const closeDay = async () => {
-    if (!closeDate) {
-      setError('Choisissez une date à fermer');
-      return;
-    }
-    setBusy('close');
+  const batch = async (day: string, hours: string[], enable: boolean) => {
+    if (busy) return;
+    setBusy(true);
     setError(null);
     setNotice(null);
-    const result = await dispoCloseDay(token, closeDate);
-    if (!result.success) setError(result.error || 'Erreur');
-    else {
-      setNotice('Journée fermée — plus aucun créneau réservable ce jour-là ✅');
-      setCloseDate('');
+    try {
+      const current = proposed[day] ?? new Set<string>();
+      for (const h of hours) {
+        const isProposed = current.has(h);
+        if (enable && !isProposed) await dispoToggleHour(token, day, h);
+        if (!enable && isProposed) await dispoToggleHour(token, day, h);
+      }
+      await load();
+      setNotice(enable ? 'Créneaux proposés ✅' : 'Créneaux retirés ✅');
+    } catch {
+      setError('Erreur réseau');
+    } finally {
+      setBusy(false);
     }
-    setBusy(null);
+  };
+
+  const closeDay = async (day: string) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await dispoCloseDay(token, day);
+    if (!result.success) setError(result.error || 'Erreur');
+    else setNotice('Journée fermée ✅');
+    setBusy(false);
     await load();
   };
 
-  const reopen = async (id: string) => {
-    setBusy(id);
-    await dispoRemoveUnavailability(token, id);
-    setBusy(null);
-    await load();
+  const reopenDay = async () => {
+    if (busy) return;
+    setBusy(true);
+    // Retirer toutes les indispos des jours affichés
+    try {
+      const data = await dispoGetData(token);
+      for (const u of data.unavailabilities) {
+        const key = parisDateKey(new Date(u.startAt));
+        if (days.includes(key)) {
+          await dispoRemoveUnavailability(token, u.id);
+        }
+      }
+      await load();
+      setNotice('Journée rouverte ✅');
+    } catch {
+      setError('Erreur');
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (loading) {
@@ -115,151 +181,214 @@ export function DispoManager({ token }: { token: string }) {
     );
   }
 
+  const weekLabel = (() => {
+    const first = new Date(`${days[0]}T00:00:00`);
+    const last = new Date(`${days[6]}T00:00:00`);
+    return `${first.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} – ${last.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
+  })();
+
   return (
     <div className="min-h-screen paper-texture bg-[#FFFBF5]">
-      <div className="max-w-lg mx-auto px-4 py-8 space-y-8">
+      <div className="max-w-4xl mx-auto px-3 py-6 space-y-6">
         {/* Header */}
         <header className="text-center">
-          <h1 className="text-4xl font-black tracking-tighter text-slate-900">
+          <h1 className="text-3xl font-black tracking-tighter text-slate-900">
             Mes <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-cyan-300 to-mint-300">disponibilités</span>
           </h1>
-          <p className="text-slate-500 font-medium mt-2">
-            Proposez vos créneaux : seuls ces horaires seront réservables par vos clientes.
+          <p className="text-slate-500 font-medium mt-1 text-sm">
+            Touchez une case pour proposer ou retirer une heure. Les cases rouges sont déjà réservées.
           </p>
         </header>
 
         {error && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-2xl text-red-600 text-sm font-bold text-center">
-            {error}
-          </div>
+          <div className="p-3 bg-red-50 border border-red-200 rounded-2xl text-red-600 text-sm font-bold text-center">{error}</div>
         )}
         {notice && (
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-700 text-sm font-bold text-center">
-            {notice}
-          </div>
+          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-700 text-sm font-bold text-center">{notice}</div>
         )}
 
-        {/* 1. Proposer un créneau */}
-        <section className="bg-white border-2 border-slate-200 rounded-3xl p-5 shadow-[3px_4px_0px_0px_rgba(45,42,38,0.12)] space-y-3">
-          <h2 className="font-black text-slate-900 text-lg flex items-center gap-2">
-            <Plus className="w-5 h-5 text-training" />
-            Proposer un créneau
-          </h2>
-          <input
-            type="date"
-            value={date}
-            min={new Date().toLocaleDateString('en-CA')}
-            onChange={(e) => setDate(e.target.value)}
-            className="w-full min-h-[52px] px-4 rounded-xl border-2 border-slate-200 text-base font-bold text-slate-800"
-          />
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-black text-slate-400 uppercase ml-1">Début</label>
-              <input
-                type="time"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className="w-full min-h-[52px] px-3 rounded-xl border-2 border-slate-200 text-base font-bold text-slate-800"
-              />
+        {/* Navigation semaine */}
+        <div className="flex items-center justify-between gap-2">
+          <button
+            onClick={() => setWeekOffset((w) => w - 1)}
+            disabled={weekOffset <= 0 || busy}
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-white border-2 border-slate-200 text-slate-600 disabled:opacity-30"
+            aria-label="Semaine précédente"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <span className="font-black text-slate-900 text-sm md:text-base">{weekLabel}</span>
+          <button
+            onClick={() => setWeekOffset((w) => w + 1)}
+            disabled={busy}
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-white border-2 border-slate-200 text-slate-600"
+            aria-label="Semaine suivante"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Grille semaine */}
+        <div className="overflow-x-auto pb-2">
+          <div className="min-w-[560px]">
+            {/* En-têtes jours */}
+            <div className="grid grid-cols-7 gap-1 mb-1">
+              {days.map((day) => {
+                const d = new Date(`${day}T00:00:00`);
+                const isToday = day === parisDateKey(new Date());
+                return (
+                  <div key={day} className="text-center">
+                    <div className={`text-[10px] font-black uppercase ${isToday ? 'text-training' : 'text-slate-400'}`}>
+                      {DAY_LABELS[d.getDay()]}
+                    </div>
+                    <div className={`text-base font-black ${isToday ? 'text-training' : 'text-slate-800'}`}>
+                      {d.getDate()}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-            <div>
-              <label className="text-[11px] font-black text-slate-400 uppercase ml-1">Fin</label>
-              <input
-                type="time"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                className="w-full min-h-[52px] px-3 rounded-xl border-2 border-slate-200 text-base font-bold text-slate-800"
-              />
+
+            {/* Lignes d'heures */}
+            {HOURS.map((hour) => (
+              <div key={hour} className="grid grid-cols-7 gap-1 mb-1">
+                {days.map((day) => {
+                  const isProposed = proposed[day]?.has(hour) ?? false;
+                  const isBooked = booked[day]?.has(hour) ?? false;
+                  const isClosed = closedDays.has(day);
+
+                  if (isBooked) {
+                    return (
+                      <div
+                        key={day}
+                        className="min-h-[36px] rounded-md bg-rose-100 border border-rose-200 flex items-center justify-center text-[10px] font-black text-rose-500 select-none"
+                        title="Réservé"
+                      >
+                        ✕
+                      </div>
+                    );
+                  }
+                  if (isClosed) {
+                    return (
+                      <div
+                        key={day}
+                        className="min-h-[36px] rounded-md bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-300 select-none"
+                      >
+                        —
+                      </div>
+                    );
+                  }
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => toggle(day, hour)}
+                      className={`min-h-[36px] rounded-md border-2 text-[11px] font-black transition-all active:scale-95 disabled:opacity-60 ${
+                        isProposed
+                          ? 'bg-training text-white border-training shadow-sm'
+                          : 'bg-white border-slate-200 text-slate-400 hover:border-training'
+                      }`}
+                    >
+                      {isProposed ? hour : ''}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+
+            {/* Ligne heure + boutons groupés */}
+            <div className="grid grid-cols-7 gap-1 mt-1">
+              {days.map((day) => {
+                const isClosed = closedDays.has(day);
+                return (
+                  <div key={day} className="flex flex-col gap-1">
+                    {isClosed ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={reopenDay}
+                        className="min-h-[36px] rounded-md bg-amber-100 border border-amber-200 text-[9px] font-black text-amber-700 active:scale-95"
+                      >
+                        Rouvrir
+                      </button>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-2 gap-1">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => batch(day, MORNING, true)}
+                            className="min-h-[32px] rounded-md bg-emerald-50 border border-emerald-200 text-[9px] font-black text-emerald-700 active:scale-95"
+                          >
+                            Matin
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => batch(day, AFTERNOON, true)}
+                            className="min-h-[32px] rounded-md bg-emerald-50 border border-emerald-200 text-[9px] font-black text-emerald-700 active:scale-95"
+                          >
+                            A.-midi
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => batch(day, HOURS, true)}
+                            className="min-h-[32px] rounded-md bg-slate-900 text-white text-[9px] font-black active:scale-95"
+                          >
+                            Journée
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => batch(day, HOURS, false)}
+                            className="min-h-[32px] rounded-md bg-white border border-slate-200 text-[9px] font-black text-slate-500 active:scale-95"
+                          >
+                            Vider
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => closeDay(day)}
+                          className="min-h-[32px] rounded-md bg-white border border-rose-200 text-[9px] font-black text-rose-400 active:scale-95"
+                        >
+                          Fermer
+                        </button>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
-          <button
-            onClick={propose}
-            disabled={busy === 'propose'}
-            className="w-full min-h-[56px] rounded-2xl bg-training text-white font-black text-lg shadow-xl shadow-training/20 hover:bg-training-dark active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {busy === 'propose' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
-            Proposer
-          </button>
-        </section>
+        </div>
 
-        {/* 2. Créneaux proposés */}
-        <section>
-          <h2 className="font-black text-slate-900 text-lg mb-3 flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-training" />
-            Créneaux proposés ({slots.length})
-          </h2>
-          {slots.length === 0 ? (
-            <p className="text-slate-400 text-sm font-medium bg-white border border-slate-200 rounded-2xl p-4 text-center">
-              Aucun créneau proposé pour l&apos;instant.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {slots.map((slot) => (
-                <div key={slot.id} className="flex items-center justify-between gap-3 bg-white border-2 border-slate-200 rounded-2xl px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-training shrink-0" />
-                    <span className="font-bold text-slate-800">
-                      {fmtDate(slot.startAt)} · {fmtTime(slot.startAt)} – {fmtTime(slot.endAt)}
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => removeSlot(slot.id)}
-                    disabled={busy === slot.id}
-                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 disabled:opacity-50"
-                    aria-label="Retirer ce créneau"
-                  >
-                    {busy === slot.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-5 h-5" />}
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* 3. Fermer une journée */}
-        <section className="bg-white border-2 border-slate-200 rounded-3xl p-5 shadow-[3px_4px_0px_0px_rgba(45,42,38,0.12)] space-y-3">
-          <h2 className="font-black text-slate-900 text-lg flex items-center gap-2">
-            <Lock className="w-5 h-5 text-rose-500" />
-            Fermer une journée
-          </h2>
-          <input
-            type="date"
-            value={closeDate}
-            min={new Date().toLocaleDateString('en-CA')}
-            onChange={(e) => setCloseDate(e.target.value)}
-            className="w-full min-h-[52px] px-4 rounded-xl border-2 border-slate-200 text-base font-bold text-slate-800"
-          />
-          <button
-            onClick={closeDay}
-            disabled={busy === 'close'}
-            className="w-full min-h-[56px] rounded-2xl bg-rose-500 text-white font-black text-lg shadow-xl shadow-rose-200 hover:bg-rose-600 active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {busy === 'close' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Lock className="w-5 h-5" />}
-            Fermer cette journée
-          </button>
-
-          {closed.length > 0 && (
-            <div className="space-y-2 pt-2">
-              {closed.map((u) => (
-                <div key={u.id} className="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
-                  <span className="text-sm font-bold text-slate-600">
-                    {fmtDate(u.startAt)} · fermé
-                  </span>
-                  <button
-                    onClick={() => reopen(u.id)}
-                    disabled={busy === u.id}
-                    className="min-h-[44px] px-3 rounded-lg text-emerald-600 font-bold text-sm hover:bg-emerald-50 disabled:opacity-50"
-                  >
-                    Rouvrir
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        {/* Légende */}
+        <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] font-bold text-slate-500">
+          <span className="flex items-center gap-1.5">
+            <span className="w-4 h-4 rounded bg-training inline-block" />
+            Proposé (heure affichée)
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-4 h-4 rounded bg-white border-2 border-slate-200 inline-block" />
+            Non proposé
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-4 h-4 rounded bg-rose-100 border border-rose-200 inline-block" />
+            Réservé
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-4 h-4 rounded bg-slate-100 inline-block" />
+            Fermé
+          </span>
+        </div>
 
         <p className="text-center text-[11px] text-slate-400 font-medium">
-          Gardez cette page sur votre écran d&apos;accueil : elle ne demande aucune connexion.
+          Un créneau proposé = 1 heure. Les clientes ne voient que les heures que vous proposez.
         </p>
       </div>
     </div>

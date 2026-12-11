@@ -2,6 +2,7 @@
 
 import { prisma } from '@/lib/db-services'
 import { revalidatePath } from 'next/cache'
+import { buildLocalDateTime } from '@/lib/slots'
 
 /**
  * Actions de la page /dispo — protégées par un jeton magique (DISPO_MAGIC_TOKEN).
@@ -30,7 +31,7 @@ export async function dispoGetData(token: string) {
   const now = new Date()
   const horizon = new Date(now.getTime() + 60 * 24 * 3600 * 1000)
 
-  const [availabilitySlots, unavailabilities, rules] = await Promise.all([
+  const [availabilitySlots, unavailabilities, rules, reservations] = await Promise.all([
     prisma.availabilitySlot.findMany({
       where: { endAt: { gte: now }, startAt: { lte: horizon } },
       orderBy: { startAt: 'asc' },
@@ -42,6 +43,17 @@ export async function dispoGetData(token: string) {
     prisma.availabilityRule.findMany({
       where: { isActive: true },
       orderBy: { dayOfWeek: 'asc' },
+    }),
+    prisma.reservation.findMany({
+      where: {
+        AND: [
+          { startAt: { not: null } },
+          { startAt: { gte: now } },
+          { startAt: { lte: horizon } },
+          { status: { not: 'annule' } },
+        ],
+      },
+      select: { startAt: true, endAt: true },
     }),
   ])
 
@@ -63,7 +75,56 @@ export async function dispoGetData(token: string) {
       startTime: r.startTime,
       endTime: r.endTime,
     })),
+    reservations: reservations.map((r) => ({
+      startAt: r.startAt ? r.startAt.toISOString() : null,
+      endAt: r.endAt ? r.endAt.toISOString() : null,
+    })),
   }
+}
+
+/**
+ * Bascule un créneau d'1 heure (ex. "09:00" → 09h-10h) pour un jour donné.
+ * Ajoute le créneau proposé s'il n'existe pas, le retire sinon.
+ * Refuse si l'heure chevauche une réservation existante.
+ */
+export async function dispoToggleHour(token: string, dateStr: string, hour: string) {
+  assertToken(token)
+
+  const startAt = buildLocalDateTime(dateStr, `${hour}:00`)
+  if (!startAt) return { success: false, error: 'Heure invalide' }
+  const endAt = new Date(startAt.getTime() + 3600 * 1000)
+
+  // Déjà proposé ? → retirer
+  const existing = await prisma.availabilitySlot.findFirst({
+    where: { startAt, endAt },
+  })
+  if (existing) {
+    await prisma.availabilitySlot.delete({ where: { id: existing.id } })
+    revalidatePath('/')
+    return { success: true, state: 'removed' }
+  }
+
+  // Vérifier qu'aucune réservation n'occupe cette heure
+  const conflict = await prisma.reservation.findFirst({
+    where: {
+      AND: [
+        { startAt: { not: null } },
+        { startAt: { lt: endAt } },
+        { endAt: { gt: startAt } },
+        { status: { not: 'annule' } },
+      ],
+    },
+    select: { id: true },
+  })
+  if (conflict) {
+    return { success: false, error: 'Cette heure est déjà réservée par une cliente' }
+  }
+
+  await prisma.availabilitySlot.create({
+    data: { startAt, endAt },
+  })
+  revalidatePath('/')
+  return { success: true, state: 'added' }
 }
 
 export async function dispoAddSlot(token: string, start: string, end: string) {
