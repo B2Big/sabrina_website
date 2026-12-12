@@ -19,19 +19,20 @@ export async function GET(req: Request) {
     const serviceId = searchParams.get('serviceId');
     const days = Math.min(60, Math.max(1, Number(searchParams.get('days')) || 14));
 
-    if (!serviceId) {
-      return NextResponse.json({ error: 'serviceId requis' }, { status: 400 });
+    // serviceId optionnel : sans service, on renvoie TOUS les créneaux proposés
+    // (mode consultation du planning côté client, avant choix d'une prestation).
+    let service: { durationMinutes: number; category: string } | null = null;
+    if (serviceId) {
+      service = await prisma.service.findUnique({
+        where: { id: serviceId },
+        select: { durationMinutes: true, category: true },
+      });
+      if (!service) {
+        return NextResponse.json({ error: 'Service introuvable' }, { status: 404 });
+      }
     }
 
-    const service = await prisma.service.findUnique({
-      where: { id: serviceId },
-      select: { durationMinutes: true, category: true },
-    });
-    if (!service) {
-      return NextResponse.json({ error: 'Service introuvable' }, { status: 404 });
-    }
-
-    const isCare = service.category === 'Massages' || service.category === 'Cures';
+    const isCare = service ? service.category === 'Massages' || service.category === 'Cures' : false;
     const now = new Date();
     const horizon = new Date(now.getTime() + days * 24 * 3600 * 1000);
 
@@ -43,14 +44,16 @@ export async function GET(req: Request) {
       select: { startAt: true, endAt: true, category: true, capacity: true, label: true, serviceId: true },
     });
 
-    const matching = allProposed.filter((s) => {
-      // Créneau attaché à un service précis : visible uniquement pour ce service
-      if (s.serviceId) return s.serviceId === serviceId;
-      if (!s.category) return true;
-      if (s.category === 'Coaching') return service.category === 'Coaching';
-      if (s.category === 'Massages') return isCare;
-      return true;
-    });
+    const matching = service
+      ? allProposed.filter((s) => {
+          // Créneau attaché à un service précis : visible uniquement pour ce service
+          if (s.serviceId) return s.serviceId === serviceId;
+          if (!s.category) return true;
+          if (s.category === 'Coaching') return service!.category === 'Coaching';
+          if (s.category === 'Massages') return isCare;
+          return true;
+        })
+      : allProposed; // consultation : toutes les propositions
 
     // Réservations actives sur la fenêtre (pour la capacité)
     const bookings = await prisma.reservation.findMany({

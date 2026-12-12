@@ -237,20 +237,26 @@ function ContactFormContent() {
               </div>
             </div>
 
-            {/* Sélecteur de créneau (booking) — affiché quand le panier contient un service */}
-            {items.length > 0 && (
-              <div className="bg-slate-50 border-2 border-slate-100 rounded-2xl p-4">
-                <SlotPicker
-                  serviceId={items[0].id}
-                  onSlotChange={setSelectedSlot}
-                />
-                {items.length > 1 && (
-                  <p className="text-[11px] text-slate-400 font-medium mt-3">
-                    💡 Créneau choisi pour la première séance ({items[0].title}) — les séances suivantes seront planifiées avec Sabrina.
-                  </p>
-                )}
-              </div>
-            )}
+            {/* Sélecteur de créneau (booking) — TOUJOURS visible (consultation du planning) */}
+            <div id="slot-date" className="bg-slate-50 border-2 border-slate-100 rounded-2xl p-4">
+              <p className="text-sm font-black text-slate-900 uppercase tracking-wider mb-3">
+                {items.length > 0 ? 'Choisissez votre créneau' : 'Planning & créneaux disponibles'}
+              </p>
+              <SlotPicker
+                serviceId={items[0]?.id ?? null}
+                onSlotChange={setSelectedSlot}
+              />
+              {items.length === 0 && (
+                <p className="text-[11px] text-slate-400 font-medium mt-3">
+                  Sélectionnez une prestation dans le panier ci-dessus pour réserver un de ces créneaux.
+                </p>
+              )}
+              {items.length > 1 && (
+                <p className="text-[11px] text-slate-400 font-medium mt-3">
+                  💡 Créneau choisi pour la première séance ({items[0].title}) — les séances suivantes seront planifiées avec Sabrina.
+                </p>
+              )}
+            </div>
 
             {/* Champs cachés : créneau sélectionné (lus par l'action serveur "sur place") */}
             <input type="hidden" name="slotStart" value={selectedSlot?.start ?? ''} />

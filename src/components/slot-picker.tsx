@@ -11,7 +11,7 @@ export type SelectedSlot = {
 };
 
 type SlotPickerProps = {
-  serviceId: string;
+  serviceId?: string | null;
   onSlotChange: (slot: SelectedSlot | null) => void;
 };
 
@@ -35,6 +35,7 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
   const [loading, setLoading] = useState(true);
   const [locking, setLocking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [selected, setSelected] = useState<SelectedSlot | null>(null);
   const [view, setView] = useState<'grid' | 'planning'>('grid');
 
@@ -42,7 +43,11 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/slots/upcoming?serviceId=${encodeURIComponent(serviceId)}&days=14`);
+      const res = await fetch(
+        serviceId
+          ? `/api/slots/upcoming?serviceId=${encodeURIComponent(serviceId)}&days=14`
+          : `/api/slots/upcoming?days=14`
+      );
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || 'Impossible de charger les créneaux');
@@ -68,6 +73,13 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
   const handleSlotClick = async (slot: { start: string; end: string }) => {
     // Déjà sélectionné : ne rien faire (évite le double verrou / double décrément)
     if (selected?.start === slot.start) return;
+
+    // Mode consultation : aucune prestation choisie → pas de réservation possible
+    if (!serviceId) {
+      setNotice("Sélectionnez d'abord une prestation pour réserver ce créneau.");
+      return;
+    }
+    setNotice(null);
 
     setLocking(true);
     setError(null);
@@ -126,6 +138,12 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
       {error && (
         <p className="text-center py-4 text-amber-600 text-sm font-bold bg-amber-50 border border-amber-200 rounded-xl px-4">
           {error}
+        </p>
+      )}
+
+      {notice && (
+        <p className="text-center py-3 text-sky-700 text-sm font-bold bg-sky-50 border border-sky-200 rounded-xl px-4">
+          {notice}
         </p>
       )}
 
