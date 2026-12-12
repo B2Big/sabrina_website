@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Loader2, ChevronLeft, ChevronRight, Lock, Calendar } from 'lucide-react';
+import { Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   dispoGetData,
@@ -30,6 +30,17 @@ type ReservationInfo = {
   message: string | null;
 };
 
+type ServiceItem = { id: string; title: string; category: string };
+
+type SlotMeta = {
+  category: string | null;
+  capacity: number;
+  label: string | null;
+  serviceId: string | null;
+};
+
+type BadgeMode = 'none' | 'service' | 'custom';
+
 const DAY_LABELS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 
 function parisDateKey(d: Date): string {
@@ -42,19 +53,31 @@ function todayStart(): Date {
   return new Date(`${key}T00:00:00`);
 }
 
+// Couleur d'un service : Coaching = bleu, tout le reste = rose (soins)
+function colorOfCategory(category: string | null | undefined): 'Coaching' | 'Massages' | null {
+  if (!category) return null;
+  return category === 'Coaching' ? 'Coaching' : 'Massages';
+}
+
 export function DispoManager({ token }: { token: string }) {
   const [weekOffset, setWeekOffset] = useState(0);
   const [proposed, setProposed] = useState<Record<string, Set<string>>>({});
-  const [slotMeta, setSlotMeta] = useState<Record<string, { category: string | null; capacity: number }>>({});
+  const [slotMeta, setSlotMeta] = useState<Record<string, SlotMeta>>({});
   const [booked, setBooked] = useState<Record<string, Set<string>>>({});
   const [reservationByCell, setReservationByCell] = useState<Record<string, ReservationInfo>>({});
   const [selectedReservation, setSelectedReservation] = useState<ReservationInfo | null>(null);
   const [closedDays, setClosedDays] = useState<Set<string>>(new Set());
+  const [services, setServices] = useState<ServiceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [pendingCells, setPendingCells] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Sélection du badge / type de créneau
+  const [badgeMode, setBadgeMode] = useState<BadgeMode>('none');
+  const [badgeServiceId, setBadgeServiceId] = useState<string>('');
+  const [badgeLabel, setBadgeLabel] = useState('');
   const [slotCategory, setSlotCategory] = useState<'Coaching' | 'Massages' | null>(null);
   const [slotCapacity, setSlotCapacity] = useState(1);
 
@@ -68,14 +91,27 @@ export function DispoManager({ token }: { token: string }) {
     });
   }, [weekOffset]);
 
+  // Calcule le type à appliquer aux nouveaux créneaux, selon la sélection courante
+  const currentBadge = useCallback((): { category: string | null; label: string | null; serviceId: string | null } => {
+    const svc = services.find((s) => s.id === badgeServiceId) || null;
+    if (badgeMode === 'service' && svc) {
+      return { category: colorOfCategory(svc.category), label: svc.title, serviceId: svc.id };
+    }
+    if (badgeMode === 'custom') {
+      return { category: slotCategory, label: badgeLabel.trim() || null, serviceId: null };
+    }
+    return { category: slotCategory, label: null, serviceId: null };
+  }, [badgeMode, badgeServiceId, badgeLabel, slotCategory, services]);
+
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
       const data = await dispoGetData(token);
+      setServices(data.services || []);
 
       // Heures proposées par jour
       const prop: Record<string, Set<string>> = {};
-      const meta: Record<string, { category: string | null; capacity: number }> = {};
+      const meta: Record<string, SlotMeta> = {};
       for (const s of data.availabilitySlots) {
         const key = parisDateKey(new Date(s.startAt));
         const hour = new Date(s.startAt).toLocaleTimeString('fr-FR', {
@@ -83,7 +119,12 @@ export function DispoManager({ token }: { token: string }) {
         }).slice(0, 2);
         if (!prop[key]) prop[key] = new Set();
         prop[key].add(hour);
-        meta[`${key}-${hour}`] = { category: s.category, capacity: s.capacity };
+        meta[`${key}-${hour}`] = {
+          category: s.category,
+          capacity: s.capacity,
+          label: s.label,
+          serviceId: s.serviceId,
+        };
       }
       setProposed(prop);
       setSlotMeta(meta);
@@ -139,6 +180,7 @@ export function DispoManager({ token }: { token: string }) {
     const key = `${day}-${hour}`;
     if (pendingCells.has(key)) return; // la case en cours est déjà traitée (empêche le double-tap)
     const wasProposed = proposed[day]?.has(hour) ?? false;
+    const badge = currentBadge();
 
     // 1. Mise à jour INSTANTANÉE de la case (optimistic) — le tap répond immédiatement
     const applyLocal = (state: 'added' | 'removed') => {
@@ -151,7 +193,7 @@ export function DispoManager({ token }: { token: string }) {
       setSlotMeta((prev) => {
         const next = { ...prev };
         const metaKey = `${day}-${hour}`;
-        if (state === 'added') next[metaKey] = { category: slotCategory, capacity: slotCapacity };
+        if (state === 'added') next[metaKey] = { ...badge, capacity: slotCapacity };
         else delete next[metaKey];
         return next;
       });
@@ -163,7 +205,7 @@ export function DispoManager({ token }: { token: string }) {
 
     // 2. Enregistrement serveur en arrière-plan
     try {
-      const result = await dispoToggleHour(token, day, hour, slotCategory, slotCapacity);
+      const result = await dispoToggleHour(token, day, hour, badge.category, slotCapacity, badge.label, badge.serviceId);
       if (!result.success) {
         // Revert si le serveur refuse
         applyLocal(wasProposed ? 'added' : 'removed');
@@ -186,6 +228,7 @@ export function DispoManager({ token }: { token: string }) {
     setBusy(true);
     setError(null);
     setNotice(null);
+    const badge = currentBadge();
 
     // 1. Calculer les heures finales du jour et les appliquer LOCALEMENT (instantané)
     const current = proposed[day] ?? new Set<string>();
@@ -199,7 +242,7 @@ export function DispoManager({ token }: { token: string }) {
       const next = { ...prev };
       for (const h of HOURS) {
         const metaKey = `${day}-${h}`;
-        if (finalSet.has(h)) next[metaKey] = { category: slotCategory, capacity: slotCapacity };
+        if (finalSet.has(h)) next[metaKey] = { ...badge, capacity: slotCapacity };
         else delete next[metaKey];
       }
       return next;
@@ -207,7 +250,7 @@ export function DispoManager({ token }: { token: string }) {
 
     // 2. UN SEUL appel serveur pour tout le jour (zéro délai)
     try {
-      const result = await dispoSetHours(token, day, Array.from(finalSet), slotCategory, slotCapacity);
+      const result = await dispoSetHours(token, day, Array.from(finalSet), badge.category, slotCapacity, badge.label, badge.serviceId);
       if (!result.success) setError(result.error || 'Erreur');
       else setNotice(enable ? 'Créneaux proposés ✅' : 'Créneaux retirés ✅');
     } catch {
@@ -232,7 +275,6 @@ export function DispoManager({ token }: { token: string }) {
   const reopenDay = async () => {
     if (busy) return;
     setBusy(true);
-    // Retirer toutes les indispos des jours affichés
     try {
       const data = await dispoGetData(token);
       for (const u of data.unavailabilities) {
@@ -250,6 +292,19 @@ export function DispoManager({ token }: { token: string }) {
     }
   };
 
+  const onBadgeChange = (val: string) => {
+    if (val === 'none') {
+      setBadgeMode('none');
+      setBadgeServiceId('');
+    } else if (val === 'custom') {
+      setBadgeMode('custom');
+      setBadgeServiceId('');
+    } else if (val.startsWith('svc:')) {
+      setBadgeMode('service');
+      setBadgeServiceId(val.slice(4));
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -257,6 +312,10 @@ export function DispoManager({ token }: { token: string }) {
       </div>
     );
   }
+
+  const coachingServices = services.filter((s) => s.category === 'Coaching');
+  const careServices = services.filter((s) => s.category !== 'Coaching');
+  const selectValue = badgeMode === 'service' ? `svc:${badgeServiceId}` : badgeMode;
 
   const weekLabel = (() => {
     const first = new Date(`${days[0]}T00:00:00`);
@@ -266,42 +325,83 @@ export function DispoManager({ token }: { token: string }) {
   })();
 
   return (
-    <div className="min-h-screen bg-white [&_h1]:font-sans [&_h2]:font-sans [&_h3]:font-sans [&_h4]:font-sans [&_button]:font-sans [&_a]:font-sans [&_p]:font-sans [&_span]:font-sans [&_input]:font-sans">
+    <div className="min-h-screen bg-white [&_h1]:font-sans [&_h2]:font-sans [&_h3]:font-sans [&_h4]:font-sans [&_button]:font-sans [&_a]:font-sans [&_p]:font-sans [&_span]:font-sans [&_input]:font-sans [&_select]:font-sans">
       <div className="max-w-4xl mx-auto px-3 py-6 space-y-6">
         {/* Header */}
         <header className="mb-6">
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Mes disponibilités</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Touchez une case pour proposer ou retirer une heure. Les cases rouges sont déjà réservées.
+            Choisissez un badge (ou un nom libre), puis touchez les cases pour proposer des créneaux. Les cases rouges sont déjà réservées.
           </p>
         </header>
 
-        {/* Sélecteur type + places */}
+        {/* Sélecteur badge + places */}
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold text-slate-500">Type de créneau :</span>
-            <button
-              type="button"
-              onClick={() => setSlotCategory(null)}
-              className={`min-h-[36px] px-3 rounded-lg text-xs font-bold border-2 ${slotCategory === null ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}`}
+          <div className="space-y-1.5">
+            <label htmlFor="badge-select" className="text-xs font-bold text-slate-500">Badge / type de créneau</label>
+            <select
+              id="badge-select"
+              value={selectValue}
+              onChange={(e) => onBadgeChange(e.target.value)}
+              className="w-full min-h-[44px] rounded-lg border-2 border-slate-200 bg-white px-3 text-sm font-bold text-slate-800 focus:border-training focus:outline-none"
             >
-              Les deux
-            </button>
-            <button
-              type="button"
-              onClick={() => setSlotCategory('Coaching')}
-              className={`min-h-[36px] px-3 rounded-lg text-xs font-bold border-2 ${slotCategory === 'Coaching' ? 'bg-training text-white border-training' : 'bg-white text-slate-600 border-slate-200'}`}
-            >
-              Coaching
-            </button>
-            <button
-              type="button"
-              onClick={() => setSlotCategory('Massages')}
-              className={`min-h-[36px] px-3 rounded-lg text-xs font-bold border-2 ${slotCategory === 'Massages' ? 'bg-care text-white border-care' : 'bg-white text-slate-600 border-slate-200'}`}
-            >
-              Massage
-            </button>
+              <option value="none">Aucun — les deux (choisir la couleur)</option>
+              <option value="custom">✏️ Nom personnalisé…</option>
+              {coachingServices.length > 0 && (
+                <optgroup label="Coaching (bleu)">
+                  {coachingServices.map((s) => (
+                    <option key={s.id} value={`svc:${s.id}`}>{s.title}</option>
+                  ))}
+                </optgroup>
+              )}
+              {careServices.length > 0 && (
+                <optgroup label="Massages & soins (rose)">
+                  {careServices.map((s) => (
+                    <option key={s.id} value={`svc:${s.id}`}>{s.title}</option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
           </div>
+
+          {badgeMode === 'custom' && (
+            <input
+              type="text"
+              value={badgeLabel}
+              onChange={(e) => setBadgeLabel(e.target.value)}
+              placeholder="ex. Training de groupe"
+              maxLength={40}
+              className="w-full min-h-[44px] rounded-lg border-2 border-slate-200 bg-white px-3 text-sm font-bold text-slate-800 focus:border-training focus:outline-none"
+            />
+          )}
+
+          {badgeMode !== 'service' && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold text-slate-500">Couleur :</span>
+              <button
+                type="button"
+                onClick={() => setSlotCategory(null)}
+                className={`min-h-[36px] px-3 rounded-lg text-xs font-bold border-2 ${slotCategory === null ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}`}
+              >
+                Les deux
+              </button>
+              <button
+                type="button"
+                onClick={() => setSlotCategory('Coaching')}
+                className={`min-h-[36px] px-3 rounded-lg text-xs font-bold border-2 ${slotCategory === 'Coaching' ? 'bg-training text-white border-training' : 'bg-white text-slate-600 border-slate-200'}`}
+              >
+                Coaching
+              </button>
+              <button
+                type="button"
+                onClick={() => setSlotCategory('Massages')}
+                className={`min-h-[36px] px-3 rounded-lg text-xs font-bold border-2 ${slotCategory === 'Massages' ? 'bg-care text-white border-care' : 'bg-white text-slate-600 border-slate-200'}`}
+              >
+                Massage
+              </button>
+            </div>
+          )}
+
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-slate-500">Places par créneau :</span>
             <button
@@ -314,7 +414,7 @@ export function DispoManager({ token }: { token: string }) {
             <span className="w-8 text-center font-black text-slate-900">{slotCapacity}</span>
             <button
               type="button"
-              onClick={() => setSlotCapacity((c) => Math.min(10, c + 1))}
+              onClick={() => setSlotCapacity((c) => Math.min(20, c + 1))}
               className="min-h-[36px] min-w-[36px] rounded-lg bg-white border-2 border-slate-200 text-slate-700 font-black"
             >
               +
@@ -386,7 +486,7 @@ export function DispoManager({ token }: { token: string }) {
                         key={day}
                         type="button"
                         onClick={() => setSelectedReservation(reservationByCell[`${day}-${hour}`] ?? null)}
-                        className="min-h-[40px] rounded-md bg-rose-100 border border-rose-200 flex items-center justify-center text-[11px] font-black text-rose-500 select-none active:scale-95 transition-all"
+                        className="min-h-[44px] rounded-md bg-rose-100 border border-rose-200 flex items-center justify-center text-[11px] font-black text-rose-500 select-none active:scale-95 transition-all"
                         title="Voir la fiche"
                       >
                         {hourLabel}
@@ -397,7 +497,7 @@ export function DispoManager({ token }: { token: string }) {
                     return (
                       <div
                         key={day}
-                        className="min-h-[40px] rounded-md bg-slate-100 flex items-center justify-center text-[11px] font-bold text-slate-300 select-none"
+                        className="min-h-[44px] rounded-md bg-slate-100 flex items-center justify-center text-[11px] font-bold text-slate-300 select-none"
                       >
                         {hourLabel}
                       </div>
@@ -418,15 +518,19 @@ export function DispoManager({ token }: { token: string }) {
                       type="button"
                       disabled={isPending || busy}
                       onClick={() => toggle(day, hour)}
-                      className={`min-h-[40px] rounded-md border-2 text-[11px] font-black transition-all active:scale-95 ${
+                      title={isProposed && meta?.label ? meta.label : undefined}
+                      className={`min-h-[44px] rounded-md border-2 px-0.5 flex flex-col items-center justify-center leading-none overflow-hidden transition-all active:scale-95 ${
                         isProposed
                           ? proposedColor
                           : 'bg-white border-slate-200 text-slate-500 hover:border-training'
                       } ${isPending ? 'opacity-40' : ''}`}
                     >
-                      {hourLabel}
+                      <span className="text-[11px] font-black">{hourLabel}</span>
+                      {isProposed && meta?.label && (
+                        <span className="block w-full truncate text-[7px] font-bold opacity-90 text-center">{meta.label}</span>
+                      )}
                       {isProposed && meta && meta.capacity > 1 && (
-                        <span className="block text-[10px] font-bold leading-none opacity-90">×{meta.capacity}</span>
+                        <span className="block text-[9px] font-bold opacity-90">×{meta.capacity}</span>
                       )}
                     </button>
                   );
@@ -534,7 +638,7 @@ export function DispoManager({ token }: { token: string }) {
         </div>
 
         <p className="text-center text-[11px] text-slate-400 font-medium">
-          Un créneau proposé = 1 heure. Les clientes ne voient que les heures que vous proposez.
+          Un créneau proposé = 1 heure. Les clientes ne voient que les heures que vous proposez (et, si vous choisissez un badge service, seules celles de ce service).
         </p>
 
         {/* Fiche cliente (tap sur une case réservée) */}

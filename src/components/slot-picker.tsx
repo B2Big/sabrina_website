@@ -15,7 +15,7 @@ type SlotPickerProps = {
   onSlotChange: (slot: SelectedSlot | null) => void;
 };
 
-type DaySlots = { date: string; slots: { start: string; end: string; remaining: number; category: string | null }[] };
+type DaySlots = { date: string; slots: { start: string; end: string; remaining: number; category: string | null; label: string | null }[] };
 
 function formatTime(iso: string): string {
   return new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(iso));
@@ -140,7 +140,7 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
           <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
             {day.slots.map((slot) => {
               const isSelected = selected?.start === slot.start;
-              const typeLabel = slot.category === 'Coaching' ? 'Coaching' : slot.category === 'Massages' ? 'Massage' : null;
+              const badge = slot.label?.trim() || (slot.category === 'Coaching' ? 'Coaching' : slot.category === 'Massages' ? 'Massage' : null);
               const typeColor = slot.category === 'Coaching'
                 ? 'border-training text-training'
                 : slot.category === 'Massages'
@@ -162,9 +162,12 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
                     <Clock className="w-3.5 h-3.5" />
                     {formatTime(slot.start)}
                   </span>
-                  {typeLabel && (
-                    <span className={`text-[9px] font-bold leading-none ${isSelected ? 'text-slate-300' : typeColor.split(' ')[1]}`}>
-                      {typeLabel}
+                  {badge && (
+                    <span
+                      className={`max-w-full truncate text-[9px] font-bold leading-none ${isSelected ? 'text-slate-300' : typeColor.split(' ')[1]}`}
+                      title={slot.label || undefined}
+                    >
+                      {badge}
                     </span>
                   )}
                   {slot.remaining > 1 && (

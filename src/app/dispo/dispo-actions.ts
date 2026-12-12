@@ -31,7 +31,7 @@ export async function dispoGetData(token: string) {
   const now = new Date()
   const horizon = new Date(now.getTime() + 60 * 24 * 3600 * 1000)
 
-  const [availabilitySlots, unavailabilities, rules, reservations] = await Promise.all([
+  const [availabilitySlots, unavailabilities, rules, reservations, services] = await Promise.all([
     prisma.availabilitySlot.findMany({
       where: { endAt: { gte: now }, startAt: { lte: horizon } },
       orderBy: { startAt: 'asc' },
@@ -66,6 +66,11 @@ export async function dispoGetData(token: string) {
         message: true,
       },
     }),
+    // Catalogue des services = badges disponibles pour nommer un créneau
+    prisma.service.findMany({
+      orderBy: [{ category: 'asc' }, { order: 'asc' }],
+      select: { id: true, title: true, category: true },
+    }),
   ])
 
   return {
@@ -75,7 +80,10 @@ export async function dispoGetData(token: string) {
       endAt: s.endAt.toISOString(),
       category: s.category,
       capacity: s.capacity,
+      label: s.label,
+      serviceId: s.serviceId,
     })),
+    services: services.map((s) => ({ id: s.id, title: s.title, category: s.category })),
     unavailabilities: unavailabilities.map((u) => ({
       id: u.id,
       startAt: u.startAt.toISOString(),
@@ -113,7 +121,9 @@ export async function dispoToggleHour(
   dateStr: string,
   hour: string,
   category?: string | null,
-  capacity?: number
+  capacity?: number,
+  label?: string | null,
+  serviceId?: string | null
 ) {
   assertToken(token)
 
@@ -167,6 +177,8 @@ export async function dispoToggleHour(
       endAt,
       category: category ?? null,
       capacity: Math.max(1, capacity || 1),
+      label: label?.trim() || null,
+      serviceId: serviceId ?? null,
     },
   })
   revalidatePath('/')
@@ -225,7 +237,9 @@ export async function dispoSetHours(
   dateStr: string,
   hours: string[],
   category?: string | null,
-  capacity?: number
+  capacity?: number,
+  label?: string | null,
+  serviceId?: string | null
 ) {
   assertToken(token)
 
@@ -274,6 +288,14 @@ export async function dispoSetHours(
     })
     .map((s) => s.id)
 
+  // 3bis. Slots conservés (heure désirée, non réservés) : on met à jour leur badge/places
+  const idsToUpdate = existing
+    .filter((s) => {
+      const end = new Date(s.startAt.getTime() + 3600 * 1000)
+      return desired.has(hourOf(s.startAt)) && !overlapsReservation(s.startAt, end)
+    })
+    .map((s) => s.id)
+
   // 4. Ajouter les heures manquantes (sauf si réservées)
   const existingHours = new Set(existing.map((s) => hourOf(s.startAt)))
   const toAdd: Date[] = []
@@ -289,6 +311,17 @@ export async function dispoSetHours(
   if (idsToDelete.length > 0) {
     await prisma.availabilitySlot.deleteMany({ where: { id: { in: idsToDelete } } })
   }
+  if (idsToUpdate.length > 0) {
+    await prisma.availabilitySlot.updateMany({
+      where: { id: { in: idsToUpdate } },
+      data: {
+        category: category ?? null,
+        capacity: cap,
+        label: label?.trim() || null,
+        serviceId: serviceId ?? null,
+      },
+    })
+  }
   if (toAdd.length > 0) {
     await prisma.availabilitySlot.createMany({
       data: toAdd.map((startAt) => ({
@@ -296,6 +329,8 @@ export async function dispoSetHours(
         endAt: new Date(startAt.getTime() + 3600 * 1000),
         category: category ?? null,
         capacity: cap,
+        label: label?.trim() || null,
+        serviceId: serviceId ?? null,
       })),
     })
   }

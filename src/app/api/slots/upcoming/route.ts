@@ -40,10 +40,12 @@ export async function GET(req: Request) {
       where: {
         AND: [{ endAt: { gte: now } }, { startAt: { lte: horizon } }],
       },
-      select: { startAt: true, endAt: true, category: true, capacity: true },
+      select: { startAt: true, endAt: true, category: true, capacity: true, label: true, serviceId: true },
     });
 
     const matching = allProposed.filter((s) => {
+      // Créneau attaché à un service précis : visible uniquement pour ce service
+      if (s.serviceId) return s.serviceId === serviceId;
       if (!s.category) return true;
       if (s.category === 'Coaching') return service.category === 'Coaching';
       if (s.category === 'Massages') return isCare;
@@ -90,7 +92,7 @@ export async function GET(req: Request) {
     const occupancies = [...bookings, ...locks];
 
     // Grouper par jour et calculer les créneaux disponibles
-    const byDay = new Map<string, { start: string; end: string; remaining: number; category: string | null }[]>();
+    const byDay = new Map<string, { start: string; end: string; remaining: number; category: string | null; label: string | null }[]>();
 
     for (const s of matching) {
       const dateStr = s.startAt.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
@@ -116,6 +118,7 @@ export async function GET(req: Request) {
         end: s.endAt.toISOString(),
         remaining,
         category: s.category,
+        label: s.label,
       });
     }
 
