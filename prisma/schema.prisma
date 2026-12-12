@@ -243,6 +243,8 @@ model AvailabilitySlot {
   capacity  Int      @default(1) @map("capacity")
   // Nom libre du créneau (ex. "Training de groupe"). Sert de badge affiché.
   label     String?
+  // Nom du coach du cours (ex. "Sabrina", "Coach Joël").
+  coach     String?
   // Badge = service précis du catalogue (optionnel). Si renseigné, seules les
   // clientes réservant ce service voient ce créneau.
   serviceId String?  @map("service_id")

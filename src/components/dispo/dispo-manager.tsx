@@ -11,6 +11,8 @@ import {
   dispoRemoveUnavailability,
   dispoCancelReservation,
   dispoRefundReservation,
+  dispoAddClass,
+  dispoRemoveSlot,
 } from '@/app/dispo/dispo-actions';
 
 const HOURS = ['08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'];
@@ -37,6 +39,17 @@ type SlotMeta = {
   capacity: number;
   label: string | null;
   serviceId: string | null;
+};
+
+type ClassSlot = {
+  id: string;
+  day: string; // YYYY-MM-DD (Paris)
+  startHM: string; // HH:MM (Paris)
+  endHM: string; // HH:MM (Paris)
+  label: string | null;
+  coach: string | null;
+  capacity: number;
+  category: string | null;
 };
 
 type BadgeMode = 'none' | 'service' | 'custom';
@@ -81,6 +94,19 @@ export function DispoManager({ token }: { token: string }) {
   const [slotCategory, setSlotCategory] = useState<'Coaching' | 'Massages' | null>(null);
   const [slotCapacity, setSlotCapacity] = useState(1);
 
+  // Planning des cours (vue par jour, horaires libres + coach)
+  const [allSlots, setAllSlots] = useState<ClassSlot[]>([]);
+  // Formulaire "ajouter un cours"
+  const [showAddClass, setShowAddClass] = useState(false);
+  const [classDate, setClassDate] = useState('');
+  const [classStart, setClassStart] = useState('09:15');
+  const [classEnd, setClassEnd] = useState('10:15');
+  const [className, setClassName] = useState('');
+  const [classCoach, setClassCoach] = useState('Sabrina');
+  const [classCapacity, setClassCapacity] = useState(6);
+  const [classCategory, setClassCategory] = useState<'Coaching' | 'Massages' | null>('Coaching');
+  const [classRepeat, setClassRepeat] = useState(1);
+
   const days = useMemo(() => {
     const start = todayStart();
     start.setDate(start.getDate() + weekOffset * 7);
@@ -112,11 +138,18 @@ export function DispoManager({ token }: { token: string }) {
       // Heures proposées par jour
       const prop: Record<string, Set<string>> = {};
       const meta: Record<string, SlotMeta> = {};
+      const list: ClassSlot[] = [];
       for (const s of data.availabilitySlots) {
-        const key = parisDateKey(new Date(s.startAt));
-        const hour = new Date(s.startAt).toLocaleTimeString('fr-FR', {
+        const startD = new Date(s.startAt);
+        const endD = new Date(s.endAt);
+        const key = parisDateKey(startD);
+        const startHM = startD.toLocaleTimeString('fr-FR', {
           hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Paris',
-        }).slice(0, 2);
+        });
+        const endHM = endD.toLocaleTimeString('fr-FR', {
+          hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Paris',
+        });
+        const hour = startHM.slice(0, 2);
         if (!prop[key]) prop[key] = new Set();
         prop[key].add(hour);
         meta[`${key}-${hour}`] = {
@@ -125,9 +158,20 @@ export function DispoManager({ token }: { token: string }) {
           label: s.label,
           serviceId: s.serviceId,
         };
+        list.push({
+          id: s.id,
+          day: key,
+          startHM,
+          endHM,
+          label: s.label,
+          coach: s.coach,
+          capacity: s.capacity,
+          category: s.category,
+        });
       }
       setProposed(prop);
       setSlotMeta(meta);
+      setAllSlots(list);
 
       // Heures réservées par jour (verrouillées) + réservation liée à chaque case
       const bk: Record<string, Set<string>> = {};
@@ -292,6 +336,44 @@ export function DispoManager({ token }: { token: string }) {
     }
   };
 
+  const submitClass = async () => {
+    if (busy) return;
+    if (!className.trim()) { setError('Nom du cours requis'); return; }
+    if (!classDate) { setError('Choisissez une date'); return; }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await dispoAddClass(
+        token, classDate, classStart, classEnd,
+        className.trim(), classCoach, classCategory, classCapacity, classRepeat
+      );
+      if (!result.success) { setError(result.error || 'Erreur'); return; }
+      const extra = result.skipped ? ` · ${result.skipped} ignoré(s) (réservé)` : '';
+      setNotice(`Cours ajouté (${result.added} semaine${(result.added || 0) > 1 ? 's' : ''}) ✅${extra}`);
+      setClassName('');
+      await load(true);
+    } catch {
+      setError('Erreur réseau');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeClass = async (id: string) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const r = await dispoRemoveSlot(token, id);
+      if (!r.success) setError('Impossible de supprimer ce créneau');
+      else await load(true);
+    } catch {
+      setError('Erreur réseau');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const onBadgeChange = (val: string) => {
     if (val === 'none') {
       setBadgeMode('none');
@@ -444,7 +526,97 @@ export function DispoManager({ token }: { token: string }) {
           </button>
         </div>
 
-        {/* Grille semaine */}
+        {/* Planning des cours de la semaine */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-black text-slate-900">Planning des cours</h2>
+            <button
+              type="button"
+              onClick={() => { setShowAddClass((v) => !v); if (!classDate) setClassDate(parisDateKey(new Date())); }}
+              className="min-h-[40px] px-3 rounded-xl bg-slate-900 text-white text-xs font-black"
+            >
+              {showAddClass ? 'Fermer' : '+ Ajouter un cours'}
+            </button>
+          </div>
+
+          {showAddClass && (
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-[11px] font-bold text-slate-500">Date
+                  <input type="date" value={classDate} onChange={(e) => setClassDate(e.target.value)} className="mt-1 w-full min-h-[40px] rounded-lg border-2 border-slate-200 bg-white px-2 text-sm font-bold text-slate-800" />
+                </label>
+                <label className="text-[11px] font-bold text-slate-500">Places
+                  <input type="number" min={1} max={40} value={classCapacity} onChange={(e) => setClassCapacity(Math.max(1, Math.min(40, Number(e.target.value) || 1)))} className="mt-1 w-full min-h-[40px] rounded-lg border-2 border-slate-200 bg-white px-2 text-sm font-bold text-slate-800" />
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-[11px] font-bold text-slate-500">Début
+                  <input type="time" value={classStart} onChange={(e) => setClassStart(e.target.value)} className="mt-1 w-full min-h-[40px] rounded-lg border-2 border-slate-200 bg-white px-2 text-sm font-bold text-slate-800" />
+                </label>
+                <label className="text-[11px] font-bold text-slate-500">Fin
+                  <input type="time" value={classEnd} onChange={(e) => setClassEnd(e.target.value)} className="mt-1 w-full min-h-[40px] rounded-lg border-2 border-slate-200 bg-white px-2 text-sm font-bold text-slate-800" />
+                </label>
+              </div>
+              <input type="text" value={className} onChange={(e) => setClassName(e.target.value)} placeholder="Nom du cours (ex. Body Pump)" maxLength={40} className="w-full min-h-[40px] rounded-lg border-2 border-slate-200 bg-white px-3 text-sm font-bold text-slate-800" />
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" value={classCoach} onChange={(e) => setClassCoach(e.target.value)} placeholder="Coach" maxLength={30} className="w-full min-h-[40px] rounded-lg border-2 border-slate-200 bg-white px-3 text-sm font-bold text-slate-800" />
+                <select value={classCategory ?? 'none'} onChange={(e) => setClassCategory(e.target.value === 'none' ? null : (e.target.value as 'Coaching' | 'Massages'))} className="w-full min-h-[40px] rounded-lg border-2 border-slate-200 bg-white px-2 text-sm font-bold text-slate-800">
+                  <option value="none">Les deux (gris)</option>
+                  <option value="Coaching">Coaching (bleu)</option>
+                  <option value="Massages">Massage (rose)</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold text-slate-500">Répéter chaque semaine :</span>
+                <select value={classRepeat} onChange={(e) => setClassRepeat(Number(e.target.value))} className="min-h-[40px] rounded-lg border-2 border-slate-200 bg-white px-2 text-sm font-bold text-slate-800">
+                  {[1, 2, 3, 4, 6, 8, 12].map((n) => (<option key={n} value={n}>{n} semaine{n > 1 ? 's' : ''}</option>))}
+                </select>
+              </div>
+              <button type="button" onClick={submitClass} disabled={busy} className="w-full min-h-[44px] rounded-xl bg-training text-white font-black text-sm disabled:opacity-50">Ajouter le cours</button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {days.map((day) => {
+              const d = new Date(`${day}T00:00:00`);
+              const daySlots = allSlots.filter((s) => s.day === day).sort((a, b) => a.startHM.localeCompare(b.startHM));
+              return (
+                <div key={day} className="border border-slate-200 rounded-xl p-2">
+                  <div className="text-xs font-black text-slate-700 mb-1">
+                    {DAY_LABELS[d.getDay()]} {d.getDate()} {d.toLocaleDateString('fr-FR', { month: 'short', timeZone: 'Europe/Paris' }).replace('.', '')}
+                  </div>
+                  {daySlots.length === 0 ? (
+                    <p className="text-[11px] text-slate-300 font-medium">—</p>
+                  ) : (
+                    <div className="space-y-1">
+                      {daySlots.map((s) => {
+                        const cls = s.category === 'Coaching'
+                          ? 'bg-training/10 border-training/30 text-training'
+                          : s.category === 'Massages'
+                            ? 'bg-care/10 border-care/30 text-care'
+                            : 'bg-slate-100 border-slate-200 text-slate-600';
+                        return (
+                          <div key={s.id} className={`rounded-lg border px-2 py-1 flex items-start justify-between gap-1 ${cls}`}>
+                            <div className="min-w-0">
+                              <div className="text-[11px] font-black leading-tight">{s.startHM}–{s.endHM}</div>
+                              <div className="text-[11px] font-bold leading-tight truncate">{s.label || (s.category === 'Coaching' ? 'Coaching' : s.category === 'Massages' ? 'Massage' : 'Créneau')}</div>
+                              <div className="text-[10px] leading-tight opacity-80 truncate">
+                                {s.coach ? `${s.coach} · ` : ''}{s.capacity > 1 ? `${s.capacity} pl.` : 'individuel'}
+                              </div>
+                            </div>
+                            <button type="button" onClick={() => removeClass(s.id)} disabled={busy} className="text-rose-400 font-black px-1 shrink-0" aria-label="Supprimer">✕</button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Disponibilités rapides (grille horaire) */}
         <div className="overflow-x-auto pb-2">
           <div className="min-w-[560px]">
             {/* En-têtes jours */}

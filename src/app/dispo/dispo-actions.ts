@@ -81,6 +81,7 @@ export async function dispoGetData(token: string) {
       category: s.category,
       capacity: s.capacity,
       label: s.label,
+      coach: s.coach,
       serviceId: s.serviceId,
     })),
     services: services.map((s) => ({ id: s.id, title: s.title, category: s.category })),
@@ -337,6 +338,95 @@ export async function dispoSetHours(
 
   revalidatePath('/')
   return { success: true, deleted: idsToDelete.length, added: toAdd.length }
+}
+
+function addDaysStr(dateStr: string, n: number): string {
+  // Midi local pour éviter tout glissement lié au changement d'heure
+  const d = new Date(`${dateStr}T12:00:00`)
+  d.setDate(d.getDate() + n)
+  return d.toLocaleDateString('en-CA')
+}
+
+/**
+ * Ajoute un COURS COLLECTIF au planning : horaires libres (ex. 09h15-10h15),
+ * nom du cours (ex. "Body Pump"), coach, places, couleur, et répétition
+ * hebdomadaire optionnelle (mêmes créneaux chaque semaine pendant N semaines).
+ */
+export async function dispoAddClass(
+  token: string,
+  dateStr: string,
+  startTime: string,
+  endTime: string,
+  label: string,
+  coach?: string | null,
+  category?: string | null,
+  capacity?: number,
+  repeatWeeks?: number
+) {
+  assertToken(token)
+
+  if (!parseDayDate(dateStr)) return { success: false, error: 'Date invalide' }
+  const name = (label || '').trim()
+  if (!name) return { success: false, error: 'Nom du cours requis' }
+
+  const start0 = buildLocalDateTime(dateStr, startTime)
+  const end0 = buildLocalDateTime(dateStr, endTime)
+  if (!start0 || !end0 || end0.getTime() <= start0.getTime()) {
+    return { success: false, error: 'Horaires invalides' }
+  }
+
+  const weeks = Math.min(26, Math.max(1, Math.floor(repeatWeeks || 1)))
+  const cap = Math.max(1, capacity || 1)
+  const coachName = coach?.trim() || null
+
+  let added = 0
+  let skipped = 0
+
+  for (let w = 0; w < weeks; w++) {
+    const ds = addDaysStr(dateStr, w * 7)
+    const start = buildLocalDateTime(ds, startTime)
+    const end = buildLocalDateTime(ds, endTime)
+    if (!start || !end) continue
+
+    // Ne jamais créer par-dessus une réservation existante
+    const conflict = await prisma.reservation.findFirst({
+      where: {
+        AND: [
+          { startAt: { not: null } },
+          { startAt: { lt: end } },
+          { endAt: { gt: start } },
+          { status: { not: 'annule' } },
+        ],
+      },
+      select: { id: true },
+    })
+    if (conflict) {
+      skipped++
+      continue
+    }
+
+    const data = {
+      category: category ?? null,
+      capacity: cap,
+      label: name,
+      coach: coachName,
+      serviceId: null as string | null,
+    }
+
+    const existing = await prisma.availabilitySlot.findFirst({
+      where: { startAt: start, endAt: end },
+      select: { id: true },
+    })
+    if (existing) {
+      await prisma.availabilitySlot.update({ where: { id: existing.id }, data })
+    } else {
+      await prisma.availabilitySlot.create({ data: { startAt: start, endAt: end, ...data } })
+    }
+    added++
+  }
+
+  revalidatePath('/')
+  return { success: true, added, skipped }
 }
 
 // ============================================
