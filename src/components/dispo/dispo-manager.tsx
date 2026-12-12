@@ -45,6 +45,7 @@ function todayStart(): Date {
 export function DispoManager({ token }: { token: string }) {
   const [weekOffset, setWeekOffset] = useState(0);
   const [proposed, setProposed] = useState<Record<string, Set<string>>>({});
+  const [slotMeta, setSlotMeta] = useState<Record<string, { category: string | null; capacity: number }>>({});
   const [booked, setBooked] = useState<Record<string, Set<string>>>({});
   const [reservationByCell, setReservationByCell] = useState<Record<string, ReservationInfo>>({});
   const [selectedReservation, setSelectedReservation] = useState<ReservationInfo | null>(null);
@@ -54,6 +55,8 @@ export function DispoManager({ token }: { token: string }) {
   const [pendingCells, setPendingCells] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [slotCategory, setSlotCategory] = useState<'Coaching' | 'Massages' | null>(null);
+  const [slotCapacity, setSlotCapacity] = useState(1);
 
   const days = useMemo(() => {
     const start = todayStart();
@@ -72,6 +75,7 @@ export function DispoManager({ token }: { token: string }) {
 
       // Heures proposées par jour
       const prop: Record<string, Set<string>> = {};
+      const meta: Record<string, { category: string | null; capacity: number }> = {};
       for (const s of data.availabilitySlots) {
         const key = parisDateKey(new Date(s.startAt));
         const hour = new Date(s.startAt).toLocaleTimeString('fr-FR', {
@@ -79,8 +83,10 @@ export function DispoManager({ token }: { token: string }) {
         }).slice(0, 2);
         if (!prop[key]) prop[key] = new Set();
         prop[key].add(hour);
+        meta[`${key}-${hour}`] = { category: s.category, capacity: s.capacity };
       }
       setProposed(prop);
+      setSlotMeta(meta);
 
       // Heures réservées par jour (verrouillées) + réservation liée à chaque case
       const bk: Record<string, Set<string>> = {};
@@ -142,6 +148,13 @@ export function DispoManager({ token }: { token: string }) {
         else set.delete(hour);
         return { ...prev, [day]: set };
       });
+      setSlotMeta((prev) => {
+        const next = { ...prev };
+        const metaKey = `${day}-${hour}`;
+        if (state === 'added') next[metaKey] = { category: slotCategory, capacity: slotCapacity };
+        else delete next[metaKey];
+        return next;
+      });
     };
     applyLocal(wasProposed ? 'removed' : 'added');
     setPendingCells((prev) => new Set(prev).add(key));
@@ -150,7 +163,7 @@ export function DispoManager({ token }: { token: string }) {
 
     // 2. Enregistrement serveur en arrière-plan
     try {
-      const result = await dispoToggleHour(token, day, hour);
+      const result = await dispoToggleHour(token, day, hour, slotCategory, slotCapacity);
       if (!result.success) {
         // Revert si le serveur refuse
         applyLocal(wasProposed ? 'added' : 'removed');
@@ -182,10 +195,19 @@ export function DispoManager({ token }: { token: string }) {
       else finalSet.delete(h);
     }
     setProposed((prev) => ({ ...prev, [day]: finalSet }));
+    setSlotMeta((prev) => {
+      const next = { ...prev };
+      for (const h of HOURS) {
+        const metaKey = `${day}-${h}`;
+        if (finalSet.has(h)) next[metaKey] = { category: slotCategory, capacity: slotCapacity };
+        else delete next[metaKey];
+      }
+      return next;
+    });
 
     // 2. UN SEUL appel serveur pour tout le jour (zéro délai)
     try {
-      const result = await dispoSetHours(token, day, Array.from(finalSet));
+      const result = await dispoSetHours(token, day, Array.from(finalSet), slotCategory, slotCapacity);
       if (!result.success) setError(result.error || 'Erreur');
       else setNotice(enable ? 'Créneaux proposés ✅' : 'Créneaux retirés ✅');
     } catch {
@@ -254,6 +276,53 @@ export function DispoManager({ token }: { token: string }) {
           </p>
         </header>
 
+        {/* Sélecteur type + places */}
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-bold text-slate-500">Type de créneau :</span>
+            <button
+              type="button"
+              onClick={() => setSlotCategory(null)}
+              className={`min-h-[36px] px-3 rounded-lg text-xs font-bold border-2 ${slotCategory === null ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}`}
+            >
+              Les deux
+            </button>
+            <button
+              type="button"
+              onClick={() => setSlotCategory('Coaching')}
+              className={`min-h-[36px] px-3 rounded-lg text-xs font-bold border-2 ${slotCategory === 'Coaching' ? 'bg-training text-white border-training' : 'bg-white text-slate-600 border-slate-200'}`}
+            >
+              Coaching
+            </button>
+            <button
+              type="button"
+              onClick={() => setSlotCategory('Massages')}
+              className={`min-h-[36px] px-3 rounded-lg text-xs font-bold border-2 ${slotCategory === 'Massages' ? 'bg-care text-white border-care' : 'bg-white text-slate-600 border-slate-200'}`}
+            >
+              Massage
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-slate-500">Places par créneau :</span>
+            <button
+              type="button"
+              onClick={() => setSlotCapacity((c) => Math.max(1, c - 1))}
+              className="min-h-[36px] min-w-[36px] rounded-lg bg-white border-2 border-slate-200 text-slate-700 font-black"
+            >
+              −
+            </button>
+            <span className="w-8 text-center font-black text-slate-900">{slotCapacity}</span>
+            <button
+              type="button"
+              onClick={() => setSlotCapacity((c) => Math.min(10, c + 1))}
+              className="min-h-[36px] min-w-[36px] rounded-lg bg-white border-2 border-slate-200 text-slate-700 font-black"
+            >
+              +
+            </button>
+            <span className="text-[11px] text-slate-400 font-medium">(1 = individuel, + = collectif)</span>
+          </div>
+        </div>
+
         {/* Navigation semaine */}
         <div className="flex items-center justify-between gap-2">
           <button
@@ -291,6 +360,9 @@ export function DispoManager({ token }: { token: string }) {
                     <div className={`text-sm font-black leading-tight ${isToday ? 'text-training' : 'text-slate-800'}`}>
                       {d.getDate()}{' '}
                       <span className="text-[10px] font-bold text-slate-500">{d.toLocaleDateString('fr-FR', { month: 'short', timeZone: 'Europe/Paris' }).replace('.', '')}</span>
+                    </div>
+                    <div className="text-[9px] font-bold text-slate-400">
+                      {proposed[day]?.size ?? 0} créneau{(proposed[day]?.size ?? 0) > 1 ? 'x' : ''}
                     </div>
                   </div>
                 );
@@ -331,6 +403,15 @@ export function DispoManager({ token }: { token: string }) {
                       </div>
                     );
                   }
+                  // Disponible (non proposée) ou proposée : cliquable
+                  const meta = slotMeta[`${day}-${hour}`];
+                  const proposedColor = !meta
+                    ? 'bg-training text-white border-training'
+                    : meta.category === 'Coaching'
+                      ? 'bg-training text-white border-training'
+                      : meta.category === 'Massages'
+                        ? 'bg-care text-white border-care'
+                        : 'bg-slate-500 text-white border-slate-500';
                   return (
                     <button
                       key={day}
@@ -339,11 +420,14 @@ export function DispoManager({ token }: { token: string }) {
                       onClick={() => toggle(day, hour)}
                       className={`min-h-[40px] rounded-md border-2 text-[11px] font-black transition-all active:scale-95 ${
                         isProposed
-                          ? 'bg-training text-white border-training shadow-sm'
+                          ? proposedColor
                           : 'bg-white border-slate-200 text-slate-500 hover:border-training'
                       } ${isPending ? 'opacity-40' : ''}`}
                     >
                       {hourLabel}
+                      {isProposed && meta && meta.capacity > 1 && (
+                        <span className="block text-[10px] font-bold leading-none opacity-90">×{meta.capacity}</span>
+                      )}
                     </button>
                   );
                 })}
@@ -425,7 +509,15 @@ export function DispoManager({ token }: { token: string }) {
         <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] font-bold text-slate-500">
           <span className="flex items-center gap-1.5">
             <span className="w-4 h-4 rounded bg-training inline-block" />
-            Proposé (heure affichée)
+            Coaching
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-4 h-4 rounded bg-care inline-block" />
+            Massage
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-4 h-4 rounded bg-slate-500 inline-block" />
+            Les deux
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-4 h-4 rounded bg-white border-2 border-slate-200 inline-block" />

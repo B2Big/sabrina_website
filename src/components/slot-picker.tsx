@@ -31,7 +31,7 @@ function formatSlotTime(iso: string): string {
 export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
   const [date, setDate] = useState<string>('');
   const [slots, setSlots] = useState<{ start: string; end: string }[]>([]);
-  const [overview, setOverview] = useState<{ start: string; end: string; status: string }[]>([]);
+  const [overview, setOverview] = useState<{ start: string; end: string; status: string; remaining?: number }[]>([]);
   const [loading, setLoading] = useState(false);
   const [locking, setLocking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -178,20 +178,28 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
                   }
 
                   // Disponible : cliquable
+                  const remaining = slot.remaining ?? 1;
                   return (
                     <button
                       key={slot.start}
                       type="button"
                       disabled={locking}
                       onClick={() => handleSlotClick(slot)}
-                      className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-sm font-black border-2 transition-all ${
+                      className={`flex flex-col items-center justify-center gap-0.5 py-2 px-2 rounded-xl text-sm font-black border-2 transition-all ${
                         isSelected
                           ? 'bg-slate-900 text-white border-slate-900 shadow-lg'
                           : 'bg-white border-slate-200 text-slate-700 hover:border-slate-400 hover:bg-slate-50'
                       } disabled:opacity-50`}
                     >
-                      <Clock className="w-3.5 h-3.5" />
-                      {formatSlotTime(slot.start)}
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" />
+                        {formatSlotTime(slot.start)}
+                      </span>
+                      {remaining > 1 && (
+                        <span className={`text-[9px] font-bold ${isSelected ? 'text-slate-200' : 'text-emerald-600'}`}>
+                          {remaining} places
+                        </span>
+                      )}
                     </button>
                   );
                 })}

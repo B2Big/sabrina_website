@@ -37,9 +37,14 @@ function ContactFormContent() {
   // Le panier contient-il un soin (massage/cure) ?
   const hasCareServices = items.some((i) => i.category !== 'Coaching');
 
-  // Intercepte une action de validation : si le panier contient des soins et que
-  // la confirmation n'a pas encore été donnée, on affiche la fenêtre d'abord.
+  // Intercepte une action de validation : vérifie le créneau (obligatoire), puis
+  // la fenêtre "femmes uniquement" si le panier contient des soins.
   const requireWomenConfirm = (action: () => void) => {
+    if (items.length > 0 && !selectedSlot) {
+      setCheckoutError('Veuillez choisir un créneau avant de réserver.');
+      document.getElementById('slot-date')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     if (hasCareServices && !womenConfirmed) {
       pendingActionRef.current = action;
       setShowWomenConfirm(true);

@@ -237,6 +237,10 @@ model AvailabilitySlot {
   id        String   @id @default(cuid())
   startAt   DateTime @map("start_at")
   endAt     DateTime @map("end_at")
+  // "Coaching" | "Massages" | null (= les deux)
+  category  String?
+  // Nombre de places (1 = individuel, N = collectif)
+  capacity  Int      @default(1) @map("capacity")
 
   createdAt DateTime @default(now()) @map("created_at")
 

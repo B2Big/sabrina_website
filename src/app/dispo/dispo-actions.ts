@@ -73,6 +73,8 @@ export async function dispoGetData(token: string) {
       id: s.id,
       startAt: s.startAt.toISOString(),
       endAt: s.endAt.toISOString(),
+      category: s.category,
+      capacity: s.capacity,
     })),
     unavailabilities: unavailabilities.map((u) => ({
       id: u.id,
@@ -106,7 +108,13 @@ export async function dispoGetData(token: string) {
  * Ajoute le créneau proposé s'il n'existe pas, le retire sinon.
  * Refuse si l'heure chevauche une réservation existante.
  */
-export async function dispoToggleHour(token: string, dateStr: string, hour: string) {
+export async function dispoToggleHour(
+  token: string,
+  dateStr: string,
+  hour: string,
+  category?: string | null,
+  capacity?: number
+) {
   assertToken(token)
 
   const startAt = buildLocalDateTime(dateStr, `${hour}:00`)
@@ -140,7 +148,12 @@ export async function dispoToggleHour(token: string, dateStr: string, hour: stri
   }
 
   await prisma.availabilitySlot.create({
-    data: { startAt, endAt },
+    data: {
+      startAt,
+      endAt,
+      category: category ?? null,
+      capacity: Math.max(1, capacity || 1),
+    },
   })
   revalidatePath('/')
   return { success: true, state: 'added' }
@@ -193,13 +206,20 @@ export async function dispoRemoveUnavailability(token: string, id: string) {
  * Les heures occupées par une réservation sont protégées (jamais supprimées,
  * jamais ajoutées par-dessus).
  */
-export async function dispoSetHours(token: string, dateStr: string, hours: string[]) {
+export async function dispoSetHours(
+  token: string,
+  dateStr: string,
+  hours: string[],
+  category?: string | null,
+  capacity?: number
+) {
   assertToken(token)
 
   const day = parseDayDate(dateStr)
   if (!day) return { success: false, error: 'Date invalide' }
 
   const desired = new Set((hours || []).filter((h) => /^([01]\d|2[0-3])$/.test(h)))
+  const cap = Math.max(1, capacity || 1)
 
   // 1. Réservations actives du jour
   const reservations = await prisma.reservation.findMany({
@@ -217,16 +237,22 @@ export async function dispoSetHours(token: string, dateStr: string, hours: strin
   const overlapsReservation = (start: Date, end: Date) =>
     reservations.some((r) => r.startAt!.getTime() < end.getTime() && r.endAt!.getTime() > start.getTime())
 
-  // 2. Slots déjà proposés ce jour-là
+  // 2. Slots déjà proposés ce jour-là POUR CETTE CATÉGORIE (ou tous si category null)
   const existing = await prisma.availabilitySlot.findMany({
-    where: { AND: [{ startAt: { gte: day.start } }, { endAt: { lte: day.end } }] },
+    where: {
+      AND: [
+        { startAt: { gte: day.start } },
+        { endAt: { lte: day.end } },
+        category ? { category } : {},
+      ],
+    },
     select: { id: true, startAt: true },
   })
 
   const hourOf = (d: Date) =>
     d.toLocaleTimeString('fr-FR', { hour: '2-digit', hour12: false, timeZone: 'Europe/Paris' }).slice(0, 2)
 
-  // 3. Supprimer les slots non désirés (sauf ceux qui chevauchent une réservation)
+  // 3. Supprimer les slots de cette catégorie non désirés (sauf réservés)
   const idsToDelete = existing
     .filter((s) => !desired.has(hourOf(s.startAt)))
     .map((s) => s.id)
@@ -248,7 +274,12 @@ export async function dispoSetHours(token: string, dateStr: string, hours: strin
   }
   if (toAdd.length > 0) {
     await prisma.availabilitySlot.createMany({
-      data: toAdd.map((startAt) => ({ startAt, endAt: new Date(startAt.getTime() + 3600 * 1000) })),
+      data: toAdd.map((startAt) => ({
+        startAt,
+        endAt: new Date(startAt.getTime() + 3600 * 1000),
+        category: category ?? null,
+        capacity: cap,
+      })),
     })
   }
 
