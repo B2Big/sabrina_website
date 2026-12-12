@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart, CalendarCheck } from 'lucide-react';
 import { useCart } from '@/context/cart-context';
@@ -7,16 +8,15 @@ import { type Service } from '@/data/content';
 
 export function ServiceCTA({ service }: { service: Service }) {
   const { addToCart, items } = useCart();
+  const router = useRouter();
   const isInCart = items.some((i) => i.id === service.id);
 
   const handleReserve = () => {
     if (!isInCart) {
       addToCart(service);
     }
-    const contact = document.getElementById('contact');
-    if (contact) {
-      contact.scrollIntoView({ behavior: 'smooth' });
-    }
+    // La page service n'a pas de formulaire : on renvoie vers le formulaire de la home
+    router.push('/#contact');
   };
 
   return (

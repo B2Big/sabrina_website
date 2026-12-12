@@ -109,7 +109,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
     .slice(0, 3);
 
   const accentGradient = isCoaching
-    ? 'from-indigo-300 via-cyan-300 to-mint-300'
+    ? 'from-indigo-300 via-cyan-300 to-mint'
     : 'from-fuchsia-300 via-rose-300 to-amber-200';
 
   // JSON-LD dédié à cette page service

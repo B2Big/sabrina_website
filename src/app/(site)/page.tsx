@@ -1,6 +1,4 @@
-import { Navbar } from "@/components/navbar";
 import { Hero } from "@/components/hero";
-import { Footer } from "@/components/footer";
 import { ServiceCard } from "@/components/service-card";
 import { ContactForm } from "@/components/contact-form";
 import { Marquee } from "@/components/ui/marquee";
@@ -78,7 +76,6 @@ export default async function Home() {
 
       {/* Content z-index 10 to stay above background */}
       <div className="relative z-10">
-        <Navbar />
         <Hero />
         <FloatingCart />
 
@@ -110,7 +107,7 @@ export default async function Home() {
                 </span>
                 <h2 className="text-6xl md:text-8xl font-black text-slate-900 tracking-tighter leading-[0.9]" itemProp="name">
                   Coaching <br/>
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-cyan-300 to-mint-300">
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-cyan-300 to-mint">
                     Fitness Sur Mesure
                   </span>
                 </h2>
@@ -231,7 +228,6 @@ export default async function Home() {
           </div>
         </section>
 
-        <Footer />
       </div>
     </div>
   );

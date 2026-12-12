@@ -113,7 +113,7 @@ export function AboutSection() {
                               fill
                               className="object-cover"
                               sizes="(max-width: 768px) 100vw, 50vw"
-                              quality={85}
+                              quality={80}
                             />
                           </div>
                           

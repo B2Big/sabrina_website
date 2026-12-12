@@ -110,18 +110,8 @@ export default function RootLayout({
         suppressHydrationWarning={true} 
         className={`${inter.variable} ${comicNeue.variable} font-sans antialiased paper-texture text-stone-900`}
       >
-        {/* Skip to main content - Accessibilité clavier */}
-        <a 
-          href="#main-content" 
-          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-slate-900 focus:text-white focus:rounded-lg"
-        >
-          Aller au contenu principal
-        </a>
-        
         <CartProvider>
-          <main id="main-content">
-            {children}
-          </main>
+          {children}
           <AppShell />
           <Toaster position="top-center" />
         </CartProvider>
