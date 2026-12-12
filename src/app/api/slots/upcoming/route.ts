@@ -75,6 +75,17 @@ export async function GET(req: Request) {
       select: { startAt: true, endAt: true },
     });
 
+    // Indisponibilités (journées fermées, congés) : à exclure
+    const unavailabilities = await prisma.unavailability.findMany({
+      where: {
+        AND: [
+          { startAt: { lte: horizon } },
+          { endAt: { gte: now } },
+        ],
+      },
+      select: { startAt: true, endAt: true },
+    });
+
     // Toutes les occupations (réservations + verrous) pour le calcul de capacité
     const occupancies = [...bookings, ...locks];
 
@@ -85,6 +96,12 @@ export async function GET(req: Request) {
       const dateStr = s.startAt.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
       const day = parseDayDate(dateStr);
       if (!day) continue;
+
+      // Jour fermé / indisponible ? On exclut tout créneau qui chevauche une indispo
+      const blocked = unavailabilities.some(
+        (u) => u.startAt.getTime() < s.endAt.getTime() && u.endAt.getTime() > s.startAt.getTime()
+      );
+      if (blocked) continue;
 
       // Réservations + verrous qui chevauchent ce créneau proposé
       const count = occupancies.filter(

@@ -121,11 +121,25 @@ export async function dispoToggleHour(
   if (!startAt) return { success: false, error: 'Heure invalide' }
   const endAt = new Date(startAt.getTime() + 3600 * 1000)
 
-  // Déjà proposé ? → retirer
+  // Déjà proposé ? → retirer, sauf s'il porte une réservation active
   const existing = await prisma.availabilitySlot.findFirst({
     where: { startAt, endAt },
   })
   if (existing) {
+    const conflict = await prisma.reservation.findFirst({
+      where: {
+        AND: [
+          { startAt: { not: null } },
+          { startAt: { lt: endAt } },
+          { endAt: { gt: startAt } },
+          { status: { not: 'annule' } },
+        ],
+      },
+      select: { id: true },
+    })
+    if (conflict) {
+      return { success: false, error: 'Ce créneau porte une réservation : impossible de le retirer' }
+    }
     await prisma.availabilitySlot.delete({ where: { id: existing.id } })
     revalidatePath('/')
     return { success: true, state: 'removed' }
@@ -179,12 +193,12 @@ export async function dispoRemoveSlot(token: string, id: string) {
   return { success: true }
 }
 
-/** Ferme la journée choisie (indispo 08:00-20:00, heure locale de la coach). */
+/** Ferme la journée choisie (indispo 08:00-20:00, heure locale Europe/Paris). */
 export async function dispoCloseDay(token: string, dateStr: string) {
   assertToken(token)
-  const startAt = new Date(`${dateStr}T08:00:00`)
-  const endAt = new Date(`${dateStr}T20:00:00`)
-  if (isNaN(startAt.getTime())) return { success: false, error: 'Date invalide' }
+  const startAt = buildLocalDateTime(dateStr, '08:00')
+  const endAt = buildLocalDateTime(dateStr, '20:00')
+  if (!startAt || !endAt) return { success: false, error: 'Date invalide' }
 
   await prisma.unavailability.create({
     data: { startAt, endAt, reason: 'Journée fermée', source: 'admin' },
@@ -252,9 +266,12 @@ export async function dispoSetHours(
   const hourOf = (d: Date) =>
     d.toLocaleTimeString('fr-FR', { hour: '2-digit', hour12: false, timeZone: 'Europe/Paris' }).slice(0, 2)
 
-  // 3. Supprimer les slots de cette catégorie non désirés (sauf réservés)
+  // 3. Supprimer les slots de cette catégorie non désirés (jamais ceux qui portent une réservation)
   const idsToDelete = existing
-    .filter((s) => !desired.has(hourOf(s.startAt)))
+    .filter((s) => {
+      const end = new Date(s.startAt.getTime() + 3600 * 1000)
+      return !desired.has(hourOf(s.startAt)) && !overlapsReservation(s.startAt, end)
+    })
     .map((s) => s.id)
 
   // 4. Ajouter les heures manquantes (sauf si réservées)

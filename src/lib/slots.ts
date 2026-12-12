@@ -110,10 +110,18 @@ export function dayOfWeekOf(dateStr: string): number | null {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
-/** Convertit "HH:MM" (heure locale du jour) en instant UTC */
+/** Convertit "HH:MM" (heure locale du jour) en instant UTC, en tenant compte du DST. */
 function localTimeToUtc(dayStart: Date, time: string): Date {
   const [h, m] = time.split(':').map(Number);
-  return new Date(dayStart.getTime() + (h * 60 + m) * 60000);
+  const guess = new Date(dayStart.getTime() + (h * 60 + m) * 60000);
+  // `dayStart` a été calculé avec l'offset de minuit ; si l'offset change dans
+  // la journée (changement d'heure), l'instant doit être corrigé.
+  const offsetAtGuess = tzOffsetMinutes(guess, PARIS_TZ);
+  const offsetAtDayStart = tzOffsetMinutes(dayStart, PARIS_TZ);
+  if (offsetAtGuess !== offsetAtDayStart) {
+    return new Date(guess.getTime() + (offsetAtDayStart - offsetAtGuess) * 60000);
+  }
+  return guess;
 }
 
 /**
