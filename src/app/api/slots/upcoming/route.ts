@@ -1,0 +1,118 @@
+import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/db-services';
+import { fetchBlockingRanges } from '@/lib/booking';
+import { getAvailableSlots, parseDayDate } from '@/lib/slots';
+
+/**
+ * GET /api/slots/upcoming?serviceId=xxx&days=14
+ *
+ * Renvoie UNIQUEMENT les créneaux que Sabrina a proposés, groupés par jour,
+ * sur les N prochains jours. Pas de fallback sur les horaires hebdo : seuls
+ * les créneaux explicitement proposés sont retournés.
+ */
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function GET(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const serviceId = searchParams.get('serviceId');
+    const days = Math.min(60, Math.max(1, Number(searchParams.get('days')) || 14));
+
+    if (!serviceId) {
+      return NextResponse.json({ error: 'serviceId requis' }, { status: 400 });
+    }
+
+    const service = await prisma.service.findUnique({
+      where: { id: serviceId },
+      select: { durationMinutes: true, category: true },
+    });
+    if (!service) {
+      return NextResponse.json({ error: 'Service introuvable' }, { status: 404 });
+    }
+
+    const isCare = service.category === 'Massages' || service.category === 'Cures';
+    const now = new Date();
+    const horizon = new Date(now.getTime() + days * 24 * 3600 * 1000);
+
+    // Tous les créneaux proposés sur la fenêtre, filtrés par catégorie du service
+    const allProposed = await prisma.availabilitySlot.findMany({
+      where: {
+        AND: [{ endAt: { gte: now } }, { startAt: { lte: horizon } }],
+      },
+      select: { startAt: true, endAt: true, category: true, capacity: true },
+    });
+
+    const matching = allProposed.filter((s) => {
+      if (!s.category) return true;
+      if (s.category === 'Coaching') return service.category === 'Coaching';
+      if (s.category === 'Massages') return isCare;
+      return true;
+    });
+
+    // Réservations actives sur la fenêtre (pour la capacité)
+    const bookings = await prisma.reservation.findMany({
+      where: {
+        AND: [
+          { startAt: { not: null } },
+          { startAt: { lte: horizon } },
+          { endAt: { gte: now } },
+          { status: { not: 'annule' } },
+        ],
+      },
+      select: { startAt: true, endAt: true },
+    });
+
+    // Verrous actifs (créneaux réservés 15 min par une autre cliente) : à compter aussi
+    const locks = await prisma.slotLock.findMany({
+      where: {
+        AND: [
+          { startAt: { lte: horizon } },
+          { endAt: { gte: now } },
+          { expiresAt: { gt: now } },
+        ],
+      },
+      select: { startAt: true, endAt: true },
+    });
+
+    // Toutes les occupations (réservations + verrous) pour le calcul de capacité
+    const occupancies = [...bookings, ...locks];
+
+    // Grouper par jour et calculer les créneaux disponibles
+    const byDay = new Map<string, { start: string; end: string; remaining: number; category: string | null }[]>();
+
+    for (const s of matching) {
+      const dateStr = s.startAt.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+      const day = parseDayDate(dateStr);
+      if (!day) continue;
+
+      // Réservations + verrous qui chevauchent ce créneau proposé
+      const count = occupancies.filter(
+        (b) => b.startAt!.getTime() < s.endAt.getTime() && b.endAt!.getTime() > s.startAt.getTime()
+      ).length;
+      const remaining = Math.max(1, s.capacity) - count;
+      if (remaining <= 0) continue; // complet
+
+      if (!byDay.has(dateStr)) byDay.set(dateStr, []);
+      byDay.get(dateStr)!.push({
+        start: s.startAt.toISOString(),
+        end: s.endAt.toISOString(),
+        remaining,
+        category: s.category,
+      });
+    }
+
+    // Tri par date, puis par heure
+    const result = Array.from(byDay.entries())
+      .map(([date, slots]) => ({
+        date,
+        slots: slots.sort((a, b) => a.start.localeCompare(b.start)),
+      }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    return NextResponse.json({ days: result, timezone: 'Europe/Paris' });
+  } catch (error) {
+    console.error('[SLOTS-UPCOMING] Erreur:', error);
+    return NextResponse.json({ error: 'Erreur interne' }, { status: 500 });
+  }
+}

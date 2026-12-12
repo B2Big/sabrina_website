@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
-import { Calendar, Clock, Loader2, Lock, Check } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { Clock, Loader2, Check, Lock } from 'lucide-react';
 
 export type SelectedSlot = {
   start: string; // ISO UTC
@@ -15,70 +15,59 @@ type SlotPickerProps = {
   onSlotChange: (slot: SelectedSlot | null) => void;
 };
 
-function todayInParis(): string {
-  // Format YYYY-MM-DD du jour courant à Paris
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+type DaySlots = { date: string; slots: { start: string; end: string; remaining: number; category: string | null }[] };
+
+function formatTime(iso: string): string {
+  return new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(iso));
 }
 
-function formatSlotTime(iso: string): string {
-  return new Intl.DateTimeFormat('fr-FR', {
-    hour: '2-digit',
-    minute: '2-digit',
+function formatDay(dateStr: string): string {
+  return new Date(dateStr + 'T00:00:00').toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
     timeZone: 'Europe/Paris',
-  }).format(new Date(iso));
+  });
 }
 
 export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
-  const [date, setDate] = useState<string>('');
-  const [slots, setSlots] = useState<{ start: string; end: string }[]>([]);
-  const [overview, setOverview] = useState<{ start: string; end: string; status: string; remaining?: number }[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [days, setDays] = useState<DaySlots[]>([]);
+  const [loading, setLoading] = useState(true);
   const [locking, setLocking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<SelectedSlot | null>(null);
 
-  const minDate = todayInParis();
-
-  const fetchSlots = useCallback(async (dateStr: string) => {
+  const fetchUpcoming = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/slots?serviceId=${encodeURIComponent(serviceId)}&date=${dateStr}`);
+      const res = await fetch(`/api/slots/upcoming?serviceId=${encodeURIComponent(serviceId)}&days=14`);
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || 'Impossible de charger les créneaux');
-        setSlots([]);
-        setOverview([]);
+        setDays([]);
         return;
       }
-      setSlots(data.slots || []);
-      setOverview(data.overview || []);
-      if ((data.slots || []).length === 0) {
-        setError('Aucun créneau disponible ce jour-là');
+      setDays(data.days || []);
+      if ((data.days || []).length === 0) {
+        setError('Aucun créneau disponible pour le moment');
       }
     } catch {
       setError('Erreur réseau — réessayez');
-      setSlots([]);
-      setOverview([]);
+      setDays([]);
     } finally {
       setLoading(false);
     }
   }, [serviceId]);
 
-  const handleDateChange = (dateStr: string) => {
-    setDate(dateStr);
-    // Changer de date invalide la sélection précédente
-    setSelected(null);
-    onSlotChange(null);
-    if (dateStr) {
-      fetchSlots(dateStr);
-    } else {
-      setSlots([]);
-      setOverview([]);
-    }
-  };
+  useEffect(() => {
+    fetchUpcoming();
+  }, [fetchUpcoming]);
 
   const handleSlotClick = async (slot: { start: string; end: string }) => {
+    // Déjà sélectionné : ne rien faire (évite le double verrou / double décrément)
+    if (selected?.start === slot.start) return;
+
     setLocking(true);
     setError(null);
     try {
@@ -96,10 +85,20 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
         start: slot.start,
         end: slot.end,
         lockId: data.lockId,
-        date,
+        date: new Date(slot.start).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }),
       };
       setSelected(selection);
       onSlotChange(selection);
+
+      // Décrémenter localement le nombre de places de ce créneau (optimistic)
+      setDays((prev) =>
+        prev.map((day) => ({
+          ...day,
+          slots: day.slots.map((s) =>
+            s.start === slot.start ? { ...s, remaining: Math.max(0, s.remaining - 1) } : s
+          ),
+        }))
+      );
     } catch {
       setError('Erreur réseau — réessayez');
     } finally {
@@ -107,139 +106,90 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
     }
   };
 
-  const handleClear = () => {
+  const clearSelection = () => {
     setSelected(null);
     onSlotChange(null);
   };
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center gap-2 py-6 text-slate-500 font-bold">
+        <Loader2 className="w-5 h-5 animate-spin" />
+        Chargement des disponibilités...
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      {/* Date */}
-      <div className="space-y-2">
-        <label htmlFor="slot-date" className="text-sm font-bold text-slate-900 uppercase tracking-wider ml-1 flex items-center gap-2">
-          <Calendar className="w-4 h-4" />
-          Choisir votre créneau
-        </label>
-        <input
-          id="slot-date"
-          type="date"
-          min={minDate}
-          value={date}
-          onChange={(e) => handleDateChange(e.target.value)}
-          className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 py-5 text-slate-900 text-lg font-bold focus:outline-none focus:border-slate-300 focus:bg-white transition-all shadow-sm"
-        />
-      </div>
-
-      {/* Créneaux — vue type Doctolib (libres / réservés / indisponibles) */}
-      {date && (
-        <div>
-          {loading ? (
-            <div className="flex items-center justify-center gap-2 py-6 text-slate-500 font-bold">
-              <Loader2 className="w-5 h-5 animate-spin" />
-              Chargement des créneaux...
-            </div>
-          ) : overview.length === 0 && error ? (
-            <p className="text-center py-4 text-amber-600 text-sm font-bold bg-amber-50 border border-amber-200 rounded-xl px-4">
-              {error}
-            </p>
-          ) : overview.length === 0 ? (
-            <p className="text-center py-4 text-slate-400 text-sm font-bold bg-slate-50 border border-slate-200 rounded-xl px-4">
-              Aucun créneau ce jour-là
-            </p>
-          ) : (
-            <>
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                {overview.map((slot) => {
-                  const isSelected = selected?.start === slot.start;
-
-                  // Réservé : visible mais non cliquable (grisé, barré)
-                  if (slot.status === 'booked') {
-                    return (
-                      <div
-                        key={slot.start}
-                        className="flex flex-col items-center justify-center gap-0.5 py-2.5 px-2 rounded-xl text-sm font-black border-2 bg-slate-100 border-slate-200 text-slate-400 line-through select-none"
-                        title="Déjà réservé"
-                      >
-                        {formatSlotTime(slot.start)}
-                      </div>
-                    );
-                  }
-
-                  // Indisponible : atténué, non cliquable
-                  if (slot.status === 'unavailable') {
-                    return (
-                      <div
-                        key={slot.start}
-                        className="flex items-center justify-center py-2.5 px-2 rounded-xl text-xs font-bold text-slate-300 select-none"
-                      >
-                        {formatSlotTime(slot.start)}
-                      </div>
-                    );
-                  }
-
-                  // Disponible : cliquable
-                  const remaining = slot.remaining ?? 1;
-                  return (
-                    <button
-                      key={slot.start}
-                      type="button"
-                      disabled={locking}
-                      onClick={() => handleSlotClick(slot)}
-                      className={`flex flex-col items-center justify-center gap-0.5 py-2 px-2 rounded-xl text-sm font-black border-2 transition-all ${
-                        isSelected
-                          ? 'bg-slate-900 text-white border-slate-900 shadow-lg'
-                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-400 hover:bg-slate-50'
-                      } disabled:opacity-50`}
-                    >
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" />
-                        {formatSlotTime(slot.start)}
-                      </span>
-                      {remaining > 1 && (
-                        <span className={`text-[9px] font-bold ${isSelected ? 'text-slate-200' : 'text-emerald-600'}`}>
-                          {remaining} places
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Légende */}
-              <div className="flex flex-wrap items-center gap-4 mt-3 text-[11px] font-bold text-slate-400">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded border-2 border-slate-300 bg-white inline-block" />
-                  Disponible
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded bg-slate-200 inline-block" />
-                  Réservé
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded bg-transparent border border-dashed border-slate-300 inline-block" />
-                  Indisponible
-                </span>
-              </div>
-            </>
-          )}
-        </div>
+      {error && (
+        <p className="text-center py-4 text-amber-600 text-sm font-bold bg-amber-50 border border-amber-200 rounded-xl px-4">
+          {error}
+        </p>
       )}
 
-      {/* Sélection active */}
+      {days.length === 0 && !error && (
+        <p className="text-center py-4 text-slate-400 text-sm font-bold bg-slate-50 border border-slate-200 rounded-xl px-4">
+          Aucun créneau proposé pour le moment
+        </p>
+      )}
+
+      {days.map((day) => (
+        <div key={day.date} className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+          <p className="text-sm font-black text-slate-700 mb-2 capitalize">{formatDay(day.date)}</p>
+          <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+            {day.slots.map((slot) => {
+              const isSelected = selected?.start === slot.start;
+              const typeLabel = slot.category === 'Coaching' ? 'Coaching' : slot.category === 'Massages' ? 'Massage' : null;
+              const typeColor = slot.category === 'Coaching'
+                ? 'border-training text-training'
+                : slot.category === 'Massages'
+                  ? 'border-care text-care'
+                  : 'border-slate-200 text-slate-700';
+              return (
+                <button
+                  key={slot.start}
+                  type="button"
+                  disabled={locking}
+                  onClick={() => handleSlotClick(slot)}
+                  className={`flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl text-sm font-black border-2 transition-all ${
+                    isSelected
+                      ? 'bg-slate-900 text-white border-slate-900 shadow-lg'
+                      : `bg-white ${typeColor} hover:bg-slate-50`
+                  } disabled:opacity-50`}
+                >
+                  <span className="flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5" />
+                    {formatTime(slot.start)}
+                  </span>
+                  {typeLabel && (
+                    <span className={`text-[9px] font-bold leading-none ${isSelected ? 'text-slate-300' : typeColor.split(' ')[1]}`}>
+                      {typeLabel}
+                    </span>
+                  )}
+                  {slot.remaining > 1 && (
+                    <span className={`text-[9px] font-bold ${isSelected ? 'text-slate-200' : 'text-emerald-600'}`}>
+                      {slot.remaining} places
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+
       {selected && (
         <div className="flex items-center justify-between gap-3 bg-emerald-50 border-2 border-emerald-200 rounded-xl px-4 py-3">
           <div className="flex items-center gap-2 text-emerald-800">
             <Check className="w-5 h-5 shrink-0" />
             <div className="text-sm font-bold leading-tight">
-              Créneau verrouillé : {formatSlotTime(selected.start)} – {formatSlotTime(selected.end)}
-              <span className="block text-xs font-medium text-emerald-600 mt-0.5">
-                Le {new Date(selected.date + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
-              </span>
+              Créneau choisi : {new Date(selected.date + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à {formatTime(selected.start)}
             </div>
           </div>
           <button
             type="button"
-            onClick={handleClear}
+            onClick={clearSelection}
             className="text-xs font-bold text-emerald-700 underline underline-offset-2 hover:text-emerald-900 shrink-0"
           >
             Changer
