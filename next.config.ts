@@ -4,6 +4,43 @@ import withPWAInit from "@ducanh2912/next-pwa";
 const withPWA = withPWAInit({
   dest: "public",
   disable: process.env.NODE_ENV === "development",
+  cacheOnFrontEndNav: false,
+  cacheStartUrl: false,
+  // Étend le cache par défaut : nos entrées ci-dessous écrasent celles de même cacheName
+  extendDefaultRuntimeCaching: true,
+  workboxOptions: {
+    // NB : les urlPattern sont sérialisés tels quels dans le SW servi au navigateur.
+    // Toute logique doit donc être AUTONOME (pas de variable/fonction externe, sinon
+    // le SW référence un symbole non défini et plante à l'exécution).
+    runtimeCaching: [
+      // Réponses API (créneaux, checkout, webhooks) : jamais de cache
+      {
+        urlPattern: ({ url }) => url.pathname.startsWith("/api/"),
+        handler: "NetworkOnly",
+        options: { cacheName: "apis" },
+      },
+      // Pages publiques : NetworkFirst, en excluant les espaces internes du cache
+      {
+        urlPattern: ({ request, url }) =>
+          request.mode === "navigate" &&
+          !["/admin", "/dispo", "/login", "/success", "/forbidden"].some(
+            (p) => url.pathname === p || url.pathname.startsWith(p + "/")
+          ),
+        handler: "NetworkFirst",
+        options: { cacheName: "pages" },
+      },
+      // Payloads RSC (App Router) : même exclusion
+      {
+        urlPattern: ({ request, url }) =>
+          (request.headers.get("RSC") === "1" || url.searchParams.has("_rsc")) &&
+          !["/admin", "/dispo", "/login", "/success", "/forbidden"].some(
+            (p) => url.pathname === p || url.pathname.startsWith(p + "/")
+          ),
+        handler: "NetworkFirst",
+        options: { cacheName: "pages-rsc" },
+      },
+    ],
+  },
 });
 
 const nextConfig: NextConfig = {
