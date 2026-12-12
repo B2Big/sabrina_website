@@ -31,6 +31,20 @@ function formatPrice(price: string | number): string {
   return num.toFixed(2);
 }
 
+/**
+ * Envoi Resend avec vérification de l'erreur applicative.
+ * Le SDK v6 retourne `{ data, error }` SANS lever d'exception : sans ce test,
+ * un email rejeté (domaine, quota, clé) passait pour « envoyé ».
+ */
+async function sendEmail(params: Parameters<typeof resend.emails.send>[0]): Promise<Awaited<ReturnType<typeof resend.emails.send>>> {
+  const result = await resend.emails.send(params);
+  if (result.error) {
+    console.error('[RESEND] Échec d\'envoi :', result.error.message);
+    throw new Error(`Resend: ${result.error.message}`);
+  }
+  return result;
+}
+
 export type EmailSlot = { start: Date; end: Date };
 
 /**
@@ -200,7 +214,7 @@ export async function sendConfirmationToCustomerSurPlace({
   `;
 
   try {
-    const result = await resend.emails.send({
+    const result = await sendEmail({
       from: FROM_EMAIL,
       to: customerEmail,
       subject: `⏳ Réservation enregistrée - Réf: ${reservationId.slice(0, 8).toUpperCase()}`,
@@ -360,7 +374,7 @@ export async function sendNotificationToSabrinaSurPlace({
   `;
 
   try {
-    const result = await resend.emails.send({
+    const result = await sendEmail({
       from: FROM_EMAIL,
       to: SABRINA_EMAIL,
       subject: `🔔 Nouvelle réservation - Paiement sur place - ${safeName} - ${safeTotal}€`,
@@ -523,7 +537,7 @@ export async function sendConfirmationToCustomerPaye({
   `;
 
   try {
-    const result = await resend.emails.send({
+    const result = await sendEmail({
       from: FROM_EMAIL,
       to: customerEmail,
       subject: `✅ Réservation confirmée & payée - Réf: ${reservationId.slice(0, 8).toUpperCase()}`,
@@ -696,7 +710,7 @@ export async function sendNotificationToSabrinaPaye({
   `;
 
   try {
-    const result = await resend.emails.send({
+    const result = await sendEmail({
       from: FROM_EMAIL,
       to: SABRINA_EMAIL,
       subject: `✅ Réservation PAYÉE - ${safeName} - ${safeTotal}€ ✅`,
@@ -845,7 +859,7 @@ export async function sendConfirmationToCustomerStripePending({
   `;
 
   try {
-    const result = await resend.emails.send({
+    const result = await sendEmail({
       from: FROM_EMAIL,
       to: customerEmail,
       subject: `💳 Finalisez votre paiement - Réf: ${reservationId.slice(0, 8).toUpperCase()}`,
@@ -1005,7 +1019,7 @@ export async function sendNotificationToSabrinaStripePending({
   `;
 
   try {
-    const result = await resend.emails.send({
+    const result = await sendEmail({
       from: FROM_EMAIL,
       to: SABRINA_EMAIL,
       subject: `💳 Réservation Stripe - ${safeName} - ${safeTotal}€ (en attente)`,
@@ -1076,7 +1090,7 @@ export async function sendCancellationToCustomer({
   `;
 
   try {
-    return await resend.emails.send({
+    return await sendEmail({
       from: FROM_EMAIL,
       to: customerEmail,
       subject: `Réservation annulée - Réf: ${reservationId.slice(0, 8).toUpperCase()}`,
@@ -1141,7 +1155,7 @@ export async function sendPaymentFailedToCustomer({
   `;
 
   try {
-    return await resend.emails.send({
+    return await sendEmail({
       from: FROM_EMAIL,
       to: customerEmail,
       subject: `Paiement non abouti - Réf: ${reservationId.slice(0, 8).toUpperCase()}`,
@@ -1197,7 +1211,7 @@ export async function sendRefundNotificationToCustomer({
   `;
 
   try {
-    return await resend.emails.send({
+    return await sendEmail({
       from: FROM_EMAIL,
       to: customerEmail,
       subject: `Remboursement effectué - Réf: ${reservationId.slice(0, 8).toUpperCase()}`,

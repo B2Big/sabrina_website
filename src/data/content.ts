@@ -1,6 +1,6 @@
 export const CONTACT_INFO = {
   phone: "06 66 26 24 29",
-  email: "sabcompan8306@gmail.com",
+  email: "contact@sab-fit.com",
   instagram: "https://www.instagram.com/sab.fit_coaching83",
   location: "Var (83) - À domicile ou en cabinet",
   // Lien "Laisser un avis Google" (short link g.page/r/... ou writereview)

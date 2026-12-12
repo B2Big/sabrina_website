@@ -133,7 +133,7 @@ export const BLOG_POSTS: BlogPost[] = [
     faq: [
       {
         q: 'Combien coûte une séance de madérothérapie ?',
-        a: 'Comptez 85 € la séance de 1h15, ou 400 € la cure de 5 séances dans le Var (83). Réservation en ligne possible sur sab-fit.com.',
+        a: 'La madérothérapie est proposée à 70 € la séance d\'1h (ou 90 € la version intense de 1h30) dans le Var (83). Réservation en ligne possible sur sab-fit.com.',
       },
       {
         q: 'La madérothérapie fait-elle vraiment maigrir ?',
