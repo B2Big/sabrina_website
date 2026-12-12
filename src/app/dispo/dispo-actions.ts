@@ -520,6 +520,15 @@ export async function dispoCancelReservation(token: string, id: string) {
   const reservation = await prisma.reservation.findUnique({ where: { id } })
   if (!reservation) return { success: false, error: 'Réservation introuvable' }
 
+  // Une réservation déjà payée en ligne ne doit PAS être annulée "à vide" (sans
+  // remboursement) : il faut passer par le remboursement.
+  if (reservation.status === 'paye_confirme') {
+    return {
+      success: false,
+      error: "Cette réservation est déjà payée : utilisez « Rembourser » pour l'annuler avec remboursement.",
+    }
+  }
+
   const updated = await prisma.reservation.updateMany({
     where: { id, status: { not: 'annule' } },
     data: { status: 'annule' },

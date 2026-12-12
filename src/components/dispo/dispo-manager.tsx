@@ -1037,6 +1037,7 @@ export function DispoManager({ token }: { token: string }) {
 
                 {/* Annulation / remboursement */}
                 <div className="grid grid-cols-1 gap-2">
+                  {!(selectedReservation.status === 'paye_confirme' && selectedReservation.paymentMethod === 'stripe') && (
                   <button
                     type="button"
                     disabled={busy}
@@ -1057,6 +1058,7 @@ export function DispoManager({ token }: { token: string }) {
                   >
                     Annuler ce rendez-vous
                   </button>
+                  )}
 
                   {selectedReservation.status === 'paye_confirme' && selectedReservation.paymentMethod === 'stripe' && (
                     <button
