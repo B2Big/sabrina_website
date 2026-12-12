@@ -4,6 +4,41 @@
 
 ---
 
+## [2026-12-12] Outil dispo Sabrina + planning client
+
+### 🔗 Page magique `/dispo` (Sabrina, sans login)
+- Accès par lien secret (`DISPO_MAGIC_TOKEN` sur Netlify, jamais en clair dans le repo)
+- Grille semaine (7 jours × heures 8h-19h) : tap = proposer/retirer, boutons groupés (Matin/AM/Journée/Vider/Fermer)
+- UI pro : police Inter sans-serif, fond blanc, navigation du site masquée
+
+### 🏷️ Créneaux par type + capacité
+- `AvailabilitySlot` : champs `category` (Coaching/Massages/null) + `capacity` (places)
+- Sélecteur "Les deux / Coaching / Massage" + stepper places (1-10)
+- Couleurs : bleu coaching, rose massage, gris "les deux"
+- Badge "×N" (places) + compteur "X créneaux" par jour
+
+### 👤 Fiche cliente (tap sur une réservation)
+- Nom, date/heure, statut de paiement explicite, prestation, montant, téléphone, infos santé
+- Boutons Appeler / **Annuler** / **Rembourser** (refund Stripe complet)
+
+### 📅 Planning client refondu
+- API `/api/slots/upcoming` : créneaux proposés sur 14 jours, groupés par jour
+- **Uniquement les créneaux proposés** (plus de fallback hebdo)
+- Type avec couleur + "X places" + décrément en direct à la sélection
+- Créneau **obligatoire** (front + serveur)
+
+### 🛡️ Sécurité
+- Fenêtre "soins réservés aux femmes" avant validation (si panier contient un soin)
+- Règle AGENTS.md : aucun commit/push sans autorisation
+- Incident corrigé : token en clair dans une doc → Netlify secrets scan → placeholder
+
+### ✅ Vérifié
+- Chaîne logique (3 invariants : pas de périmé, pas de double-booking, pas de chevauchement)
+- Annulation testée en réel (statut + libération du créneau)
+- Remboursement : logique validée (test réel impossible en local, clé Stripe test)
+
+---
+
 ## [2026-11-07] Booking déployé en production + lint réparé
 
 ### 🚀 Booking par créneaux — EN PRODUCTION

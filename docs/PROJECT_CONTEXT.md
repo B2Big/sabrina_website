@@ -1,8 +1,8 @@
 # Contexte du Projet Sabrina Coaching
 
-**Dernière mise à jour** : 2026-09-06
-**Version** : Booking par créneaux (sur branche feature/booking)
-**Session** : 2026-09-06
+**Dernière mise à jour** : 2026-12-12
+**Version** : Booking complet + Outil dispo Sabrina
+**Session** : 2026-12-12
 
 ---
 
@@ -89,20 +89,30 @@ Le projet est désormais consolidé autour d'une **application web unique** (Nex
 - Pas de champ message libre — orienté vente directe
 - Pleine largeur sur mobile
 
-#### Booking par créneaux (NOUVEAU — branche `feature/booking`, en attente de mise en prod)
+#### Booking par créneaux + Outil dispo Sabrina (DÉPLOYÉ en prod)
 
-- **Sélecteur de créneau** dans le formulaire (durée par service, pas de 30 min, heure de Paris)
-- **Soft-lock 15 min** (`SlotLock`) : anti double-booking pendant le paiement, libération paresseuse sans cron
-- **Disponibilités** : horaires hebdo (`AvailabilityRule`, buffer configurable) + blocages ponctuels (`Unavailability`)
-- **Webhook Stripe durci** : idempotence atomique (updateMany), vérification montant, `charge.refunded` et `checkout.session.expired` → annulation + libération du créneau
-- **Emails** : date/heure du créneau + pièce jointe **.ics** (agenda client en 1 tap)
-- **Admin mobile** (onglet Réservations) : agenda du jour, appel `tel:`, annulation, blocage 1 tap (matin/après-midi/journée), horaires hebdo
-- **Google Calendar OAuth2** (mono-compte Sabrina) : tokens chiffrés AES-256-GCM, sync bidirectionnelle (indispos → blocages, RDV payés → agenda)
-- Guide de configuration : `docs/GOOGLE_CALENDAR_SETUP.md`
-- ⚠️ Mise en prod : `prisma db push` OBLIGATOIRE avant déploiement (sinon catalogue vide)
+**Côté cliente :**
+- Planning **multi-jours** affichant **uniquement les créneaux proposés par Sabrina** (plus de fallback hebdo)
+- Chaque créneau : heure + type (bleu coaching / rose massage) + nombre de places restantes
+- Créneau **obligatoire** avant réservation (front + serveur)
+- Soft-lock 15 min anti double-booking, décrément des places en direct à la sélection
+
+**Côté Sabrina (page magique `/dispo`) :**
+- Accès par lien secret (aucun login), raccourci iPhone
+- Grille semaine (7 jours × heures 8h-19h) : tap = proposer/retirer, boutons groupés (Matin/AM/Journée/Vider/Fermer)
+- Sélecteur de type (Coaching/Massage/Les deux) + nombre de places (1 = individuel, N = collectif)
+- Fiche cliente au tap sur une réservation : nom, date, statut de paiement, prestation, téléphone, infos santé, boutons Appeler / Annuler / Rembourser
+
+**Backend :**
+- Modèles : `AvailabilitySlot` (category + capacity), `AvailabilityRule` (horaires hebdo), `Unavailability` (blocages), `SlotLock` (verrou 15 min)
+- API : `/api/slots`, `/api/slots/upcoming`, `/api/slots/lock`
+- Webhook Stripe durci : idempotence atomique, vérification montant, `charge.refunded`, `checkout.session.expired`
+- Remboursement Stripe + annulation + email client (Resend) + événement Google
+- Emails : date/heure du créneau + pièce jointe **.ics**
+- Google Calendar OAuth2 (optionnel, tokens chiffrés) — guide : `docs/GOOGLE_CALENDAR_SETUP.md`
 
 **Emails automatiques** (via Resend) :
-- Client : Confirmation de réservation
+- Client : Confirmation, échec, remboursement, annulation
 - Sabrina : Notification nouvelle réservation
 
 ### B. Administration (Back-Office)
@@ -184,6 +194,11 @@ Formulaire → Création DB → Session Stripe → Redirection paiement
 | `src/components/slot-picker.tsx` | **Sélecteur de créneau du formulaire — booking (NOUVEAU)** |
 | `src/components/admin/booking-manager.tsx` | **Admin mobile réservations — booking (NOUVEAU)** |
 | `src/app/api/slots/` | **API créneaux disponibles + verrou — booking (NOUVEAU)** |
+| `src/app/api/slots/upcoming/` | **Planning multi-jours client (créneaux proposés) — dispo (NOUVEAU)** |
+| `src/app/dispo/page.tsx` | **Page magique /dispo (accès jeton, sans login) — dispo (NOUVEAU)** |
+| `src/app/dispo/dispo-actions.ts` | **Actions dispo (grille, annulation, remboursement) — dispo (NOUVEAU)** |
+| `src/components/dispo/dispo-manager.tsx` | **Grille Doodle + fiche cliente — dispo (NOUVEAU)** |
+| `src/components/app-shell.tsx` | **Masque la nav du site sur /dispo — dispo (NOUVEAU)** |
 | `src/app/api/admin/google-calendar/` | **Routes OAuth Google — booking (NOUVEAU)** |
 | `docs/GOOGLE_CALENDAR_SETUP.md` | **Guide pas-à-pas activation Google Cloud OAuth (NOUVEAU)** |
 | `src/data/faqs.ts` | **FAQ source unique (NOUVEAU)** |
@@ -235,13 +250,13 @@ Formulaire → Création DB → Session Stripe → Redirection paiement
 - [x] Classes Tailwind fantômes + media query mobile
 - [x] **Chantier SEO/GEO** — llms.txt, pages services/villes/blog/tarifs/faq/a-propos
 - [x] **Performance** — animations CSS, panier mémoïsé, fontes nettoyées, image OG compressée
-- [x] **Booking par créneaux** — développé sur `feature/booking` (5 phases), À DÉPLOYER
-- [ ] **MISE EN PROD BOOKING** — `prisma db push` → merge feature/booking → push → config Google Cloud → test e2e
+- [x] **Booking par créneaux** — DÉPLOYÉ (5 phases) + outil dispo Sabrina (page magique, type, capacité, annulation/remboursement)
+- [x] **Restaurer le lint** — eslint rétrogradé en ^9 (0 erreur, warnings documentés)
 - [ ] **Supprimer les paquets inutilisés** — next-auth (CVE critical), bcryptjs, react-hook-form, @stripe/stripe-js, ts-node
-- [ ] **Restaurer le lint** — rétrograder eslint en ^9 + CI GitHub (build+lint)
+- [ ] **CI GitHub** — build+lint (le lint tourne maintenant)
 - [ ] **`npm audit fix`** — next → 16.3.4 (CVE high), resend → 6.26
 - [ ] **Nettoyer le code mort** — Testimonials/Faq/ValuesSection, ClientOnly, optimized-image, modèle Order
-- [ ] **Factoriser** — resend.ts (999 lignes), logique newsletter ×3, checkout dupliqué ×2
+- [ ] **Factoriser** — resend.ts (~1300 lignes), logique newsletter ×3, checkout dupliqué ×2
 - [ ] **Accessibilité** — contrastes WCAG, aria-expanded
 - [ ] **Durcir le webhook Stripe** — vérif amount_total (fait), idempotence atomique (fait)
 - [ ] **Rate limiting Redis** — remplacer l'in-memory
