@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db-services';
 import { fetchBlockingRanges } from '@/lib/booking';
 import { getAvailableSlots, parseDayDate } from '@/lib/slots';
+import { isBookingClosed } from '@/lib/settings';
 
 /**
  * GET /api/slots/upcoming?serviceId=xxx&days=14
@@ -18,6 +19,10 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const serviceId = searchParams.get('serviceId');
     const days = Math.min(60, Math.max(1, Number(searchParams.get('days')) || 14));
+
+    if (await isBookingClosed()) {
+      return NextResponse.json({ closed: true, days: [], timezone: 'Europe/Paris' });
+    }
 
     // serviceId optionnel : sans service, on renvoie TOUS les créneaux proposés
     // (mode consultation du planning côté client, avant choix d'une prestation).

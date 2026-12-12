@@ -13,6 +13,7 @@ import {
   dispoRefundReservation,
   dispoAddClass,
   dispoRemoveSlot,
+  dispoSetBookingOpen,
 } from '@/app/dispo/dispo-actions';
 
 const HOURS = ['08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'];
@@ -107,6 +108,7 @@ export function DispoManager({ token }: { token: string }) {
   const [classCategory, setClassCategory] = useState<'Coaching' | 'Massages' | null>('Coaching');
   const [classRepeat, setClassRepeat] = useState(1);
   const [activeTab, setActiveTab] = useState<'calendar' | 'classes'>('calendar');
+  const [bookingClosed, setBookingClosed] = useState(false);
 
   const days = useMemo(() => {
     const start = todayStart();
@@ -135,6 +137,7 @@ export function DispoManager({ token }: { token: string }) {
     try {
       const data = await dispoGetData(token);
       setServices(data.services || []);
+      setBookingClosed(!!data.bookingClosed);
 
       // Heures proposées par jour
       const prop: Record<string, Set<string>> = {};
@@ -375,6 +378,27 @@ export function DispoManager({ token }: { token: string }) {
     }
   };
 
+  const toggleBooking = async (open: boolean) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const r = await dispoSetBookingOpen(token, open);
+      if (!r.success) {
+        setError('Erreur lors du changement');
+      } else {
+        setBookingClosed(!open);
+        setNotice(open ? 'Réservations ouvertes ✅' : 'Réservations fermées ✅');
+      }
+      await load(true);
+    } catch {
+      setError('Erreur réseau');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const onBadgeChange = (val: string) => {
     if (val === 'none') {
       setBadgeMode('none');
@@ -417,6 +441,26 @@ export function DispoManager({ token }: { token: string }) {
             Choisissez un badge (ou un nom libre), puis touchez les cases pour proposer des créneaux. Les cases rouges sont déjà réservées.
           </p>
         </header>
+
+        {/* Interrupteur global : réservations ouvertes / fermées */}
+        <div className={`rounded-2xl border-2 p-3 flex items-center justify-between gap-3 ${bookingClosed ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'}`}>
+          <div>
+            <p className={`text-sm font-black ${bookingClosed ? 'text-rose-700' : 'text-emerald-700'}`}>
+              {bookingClosed ? '🔴 Réservations fermées' : '🟢 Réservations ouvertes'}
+            </p>
+            <p className="text-[11px] font-medium text-slate-500">
+              {bookingClosed ? 'Les clientes ne voient aucun créneau et ne peuvent pas réserver.' : 'Les clientes peuvent réserver vos créneaux et cours.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => toggleBooking(bookingClosed)}
+            className={`min-h-[44px] px-4 rounded-xl text-sm font-black text-white disabled:opacity-50 shrink-0 ${bookingClosed ? 'bg-emerald-500' : 'bg-rose-500'}`}
+          >
+            {bookingClosed ? 'Réactiver' : 'Tout fermer'}
+          </button>
+        </div>
 
         {/* Onglets : Calendrier / Planning des cours */}
         <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-2xl">

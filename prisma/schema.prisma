@@ -299,3 +299,15 @@ model HealthCheck {
   @@index([checkedAt])
   @@map("health_checks")
 }
+
+// ============================================
+// RÉGLAGES APPLICATIFS (clé/valeur)
+// Ex. booking_closed = "1" => réservations fermées
+// ============================================
+
+model Setting {
+  key   String @id
+  value String
+
+  @@map("settings")
+}

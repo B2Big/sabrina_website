@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/db-services'
 import { revalidatePath } from 'next/cache'
 import { buildLocalDateTime, parseDayDate } from '@/lib/slots'
+import { isBookingClosed, setBookingClosed } from '@/lib/settings'
 
 /**
  * Actions de la page /dispo — protégées par un jeton magique (DISPO_MAGIC_TOKEN).
@@ -73,7 +74,10 @@ export async function dispoGetData(token: string) {
     }),
   ])
 
+  const bookingClosed = await isBookingClosed()
+
   return {
+    bookingClosed,
     availabilitySlots: availabilitySlots.map((s) => ({
       id: s.id,
       startAt: s.startAt.toISOString(),
@@ -233,6 +237,18 @@ export async function dispoRemoveUnavailability(token: string, id: string) {
  * Les heures occupées par une réservation sont protégées (jamais supprimées,
  * jamais ajoutées par-dessus).
  */
+/**
+ * Ouvre ou ferme GLOBALEMENT les réservations (calendrier + planning des cours).
+ * Fermé => les clientes ne voient plus aucun créneau et ne peuvent pas réserver,
+ * jusqu'à réactivation par Sabrina.
+ */
+export async function dispoSetBookingOpen(token: string, open: boolean) {
+  assertToken(token)
+  await setBookingClosed(!open)
+  revalidatePath('/')
+  return { success: true, open }
+}
+
 export async function dispoSetHours(
   token: string,
   dateStr: string,

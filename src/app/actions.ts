@@ -8,6 +8,7 @@ import {
 } from "@/lib/resend";
 import { prisma } from "@/lib/db-services";
 import { checkSlotBookable, releaseSlotLock } from "@/lib/booking";
+import { isBookingClosed } from "@/lib/settings";
 
 // ============================================
 // SCHÉMAS DE VALIDATION
@@ -32,6 +33,14 @@ const ContactSchema = z.object({
  */
 export async function createReservationSurPlace(prevState: any, formData: FormData) {
   console.log("📝 [SUR PLACE] Création d'une réservation...");
+
+  if (await isBookingClosed()) {
+    return {
+      success: false,
+      message: "Les réservations sont temporairement fermées. Merci de revenir bientôt.",
+      errors: undefined,
+    };
+  }
 
   const rawData = {
     name: formData.get("name"),

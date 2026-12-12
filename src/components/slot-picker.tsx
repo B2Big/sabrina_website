@@ -36,6 +36,7 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
   const [locking, setLocking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [closed, setClosed] = useState(false);
   const [selected, setSelected] = useState<SelectedSlot | null>(null);
   const [view, setView] = useState<'grid' | 'planning'>('grid');
 
@@ -54,6 +55,12 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
         setDays([]);
         return;
       }
+      if (data.closed) {
+        setClosed(true);
+        setDays([]);
+        return;
+      }
+      setClosed(false);
       setDays(data.days || []);
       if ((data.days || []).length === 0) {
         setError('Aucun créneau disponible pour le moment');
@@ -141,13 +148,19 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
         </p>
       )}
 
+      {closed && (
+        <p className="text-center py-6 text-rose-600 text-sm font-bold bg-rose-50 border border-rose-200 rounded-xl px-4">
+          Les réservations sont temporairement fermées. Merci de revenir bientôt 🙏
+        </p>
+      )}
+
       {notice && (
         <p className="text-center py-3 text-sky-700 text-sm font-bold bg-sky-50 border border-sky-200 rounded-xl px-4">
           {notice}
         </p>
       )}
 
-      {days.length === 0 && !error && (
+      {days.length === 0 && !error && !closed && (
         <p className="text-center py-4 text-slate-400 text-sm font-bold bg-slate-50 border border-slate-200 rounded-xl px-4">
           Aucun créneau proposé pour le moment
         </p>

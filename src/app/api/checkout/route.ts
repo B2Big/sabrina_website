@@ -6,6 +6,7 @@ import { checkSlotBookable, releaseSlotLock, PENDING_PAYMENT_TTL_MINUTES } from 
 import { checkoutSchema } from '@/lib/validations/schemas';
 import { rateLimit, RateLimitConfigs, getClientIp, rateLimitExceededResponse } from '@/lib/rate-limit';
 import { sendNotificationToSabrinaStripePending, sendConfirmationToCustomerStripePending } from '@/lib/resend';
+import { isBookingClosed } from '@/lib/settings';
 import { z } from 'zod';
 import Stripe from 'stripe';
 
@@ -16,6 +17,13 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request) {
   try {
     console.log('🛒 [CHECKOUT] Nouvelle requête');
+
+    if (await isBookingClosed()) {
+      return NextResponse.json(
+        { error: 'Les réservations sont temporairement fermées. Merci de revenir bientôt.' },
+        { status: 403 }
+      );
+    }
 
     // 🔒 RATE LIMITING : Protection contre les abus de checkout
     const clientIp = getClientIp(req);
