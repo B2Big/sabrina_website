@@ -15,7 +15,8 @@ export const dynamic = 'force-dynamic';
  * Admin uniquement.
  */
 export async function POST(req: Request) {
-  await requireAdminApi();
+  const { error } = await requireAdminApi();
+  if (error) return error;
 
   const { action } = await req.json().catch(() => ({ action: 'sync' }));
 

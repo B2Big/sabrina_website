@@ -10,7 +10,8 @@ export const dynamic = 'force-dynamic';
  * Démarre le flux OAuth2 (redirection vers Google). Admin uniquement.
  */
 export async function GET() {
-  await requireAdminApi();
+  const { error } = await requireAdminApi();
+  if (error) return error;
 
   if (!isGoogleCalendarConfigured()) {
     return NextResponse.json(

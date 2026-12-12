@@ -11,17 +11,14 @@ export const dynamic = 'force-dynamic';
  * redirige vers l'admin. Admin uniquement (cookie de session).
  */
 export async function GET(req: Request) {
-  try {
-    await requireAdminApi();
-  } catch {
-    return NextResponse.redirect(new URL('/forbidden', req.url));
-  }
+  const { error } = await requireAdminApi();
+  if (error) return error;
 
   const { searchParams } = new URL(req.url);
   const code = searchParams.get('code');
-  const error = searchParams.get('error');
+  const errorParam = searchParams.get('error');
 
-  if (error || !code) {
+  if (errorParam || !code) {
     return NextResponse.redirect(new URL('/admin?calendar=error', req.url));
   }
 

@@ -2,6 +2,7 @@
 
 import { createServerClient } from '@supabase/ssr'
 import { cookies, headers } from 'next/headers'
+import { createClient } from '@/lib/supabase/server'
 import { rateLimit, RateLimitConfigs, getClientIp } from '@/lib/rate-limit'
 import { logAdminAction } from '@/lib/audit'
 import { hasAdminAccess } from '@/lib/auth/roles'
@@ -114,18 +115,9 @@ export async function loginAction(
  * Déconnexion avec log
  */
 export async function logoutAction(): Promise<{ success: boolean }> {
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookies().then(c => c.getAll())
-        },
-        setAll() {},
-      },
-    }
-  )
+  // Client serveur standard : ses `setAll` suppriment réellement les cookies de session
+  // (l'ancien adaptateur `setAll() {}` laissait la session active ~1 h après déconnexion).
+  const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
   
