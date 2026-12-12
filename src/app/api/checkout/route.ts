@@ -46,26 +46,27 @@ export async function POST(req: Request) {
     let validatedSlotStart: Date | null = null;
     let validatedSlotEnd: Date | null = null;
 
-    if (slotStart || slotEnd) {
-      if (!slotStart || !slotEnd) {
-        return NextResponse.json(
-          { error: 'Créneau incomplet : slotStart et slotEnd requis ensemble' },
-          { status: 400 }
-        );
-      }
+    // 🔒 Créneau OBLIGATOIRE pour tout paiement (réservation datée)
+    if (!slotStart || !slotEnd) {
+      return NextResponse.json(
+        { error: 'Veuillez choisir un créneau pour réserver.' },
+        { status: 400 }
+      );
+    }
 
-      validatedSlotStart = new Date(slotStart);
-      validatedSlotEnd = new Date(slotEnd);
+    validatedSlotStart = new Date(slotStart);
+    validatedSlotEnd = new Date(slotEnd);
 
-      if (isNaN(validatedSlotStart.getTime()) || isNaN(validatedSlotEnd.getTime())) {
-        return NextResponse.json({ error: 'Créneau invalide' }, { status: 400 });
-      }
+    if (isNaN(validatedSlotStart.getTime()) || isNaN(validatedSlotEnd.getTime())) {
+      return NextResponse.json({ error: 'Créneau invalide' }, { status: 400 });
+    }
 
-      if (validatedSlotEnd.getTime() <= validatedSlotStart.getTime()) {
-        return NextResponse.json({ error: 'Créneau invalide' }, { status: 400 });
-      }
+    if (validatedSlotEnd.getTime() <= validatedSlotStart.getTime()) {
+      return NextResponse.json({ error: 'Créneau invalide' }, { status: 400 });
+    }
 
-      // Le créneau est-il encore réservable ? (proposé + capacité, hors notre verrou)
+    // Le créneau est-il encore réservable ? (proposé + capacité, hors notre verrou)
+    {
       const check = await checkSlotBookable(validatedSlotStart, validatedSlotEnd, lockId);
       if (!check.ok) {
         return NextResponse.json(

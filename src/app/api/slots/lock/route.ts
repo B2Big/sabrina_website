@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createSlotLock, HOLD_MINUTES } from '@/lib/booking';
+import { createSlotLock, releaseSlotLock, HOLD_MINUTES } from '@/lib/booking';
 import { rateLimit, RateLimitConfigs, getClientIp, rateLimitExceededResponse } from '@/lib/rate-limit';
 
 /**
@@ -73,6 +73,28 @@ export async function POST(req: Request) {
     });
   } catch (error) {
     console.error('[SLOTS-LOCK] Erreur lors du verrouillage:', error);
+    return NextResponse.json({ error: 'Erreur interne' }, { status: 500 });
+  }
+}
+
+/**
+ * DELETE /api/slots/lock
+ * Body : { lockId }
+ * Libère un verrou posé par le client (changement de créneau, annulation de la
+ * sélection, changement de prestation…). Idempotent et sans effet si le verrou
+ * n'existe plus.
+ */
+export async function DELETE(req: Request) {
+  try {
+    const body = await req.json().catch(() => ({} as any));
+    const lockId = typeof body?.lockId === 'string' ? body.lockId : null;
+    if (!lockId) {
+      return NextResponse.json({ error: 'lockId requis' }, { status: 400 });
+    }
+    await releaseSlotLock(lockId);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error('[SLOTS-LOCK] Erreur lors de la libération:', error);
     return NextResponse.json({ error: 'Erreur interne' }, { status: 500 });
   }
 }

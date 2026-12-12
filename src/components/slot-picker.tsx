@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Clock, Loader2, Check, Lock } from 'lucide-react';
 
 export type SelectedSlot = {
@@ -40,6 +40,24 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
   const [selected, setSelected] = useState<SelectedSlot | null>(null);
   const [view, setView] = useState<'grid' | 'planning'>('grid');
 
+  // Chargement différé : on ne requête qu'une fois le sélecteur visible à l'écran.
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  // Référence au créneau sélectionné pour libérer son verrou quand il change.
+  const selectedRef = useRef<SelectedSlot | null>(null);
+  useEffect(() => { selectedRef.current = selected; }, [selected]);
+  const prevServiceRef = useRef<string | null | undefined>(undefined);
+
+  // Libère un verrou posé par le client (best-effort, non bloquant).
+  const releaseLock = useCallback((lockId?: string | null) => {
+    if (!lockId) return;
+    fetch('/api/slots/lock', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lockId }),
+    }).catch(() => {});
+  }, []);
+
   const fetchUpcoming = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -73,9 +91,43 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
     }
   }, [serviceId]);
 
+  // Chargement paresseux : on observe la visibilité du sélecteur.
   useEffect(() => {
+    const el = containerRef.current;
+    if (!el || visible) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          obs.disconnect();
+        }
+      },
+      { rootMargin: '300px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [visible]);
+
+  // Fetch une fois visible, et à chaque changement de prestation.
+  useEffect(() => {
+    if (!visible) return;
     fetchUpcoming();
-  }, [fetchUpcoming]);
+  }, [visible, fetchUpcoming]);
+
+  // Changement de prestation : libère le verrou courant et réinitialise la sélection.
+  useEffect(() => {
+    if (prevServiceRef.current === undefined) {
+      prevServiceRef.current = serviceId;
+      return;
+    }
+    if (prevServiceRef.current !== serviceId) {
+      const prev = selectedRef.current;
+      if (prev?.lockId) releaseLock(prev.lockId);
+      setSelected(null);
+      onSlotChange(null);
+      prevServiceRef.current = serviceId;
+    }
+  }, [serviceId, onSlotChange, releaseLock]);
 
   const handleSlotClick = async (slot: { start: string; end: string }) => {
     // Déjà sélectionné : ne rien faire (évite le double verrou / double décrément)
@@ -101,6 +153,8 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
         setError(data.error || 'Créneau indisponible');
         return;
       }
+      // Nouveau verrou acquis : on libère l'ancien (changement de créneau)
+      if (selected?.lockId) releaseLock(selected.lockId);
       const selection: SelectedSlot = {
         start: slot.start,
         end: slot.end,
@@ -127,9 +181,19 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
   };
 
   const clearSelection = () => {
+    if (selected?.lockId) releaseLock(selected.lockId);
     setSelected(null);
     onSlotChange(null);
   };
+
+  // Tant que le sélecteur n'est pas visible, aucun appel réseau : simple placeholder.
+  if (!visible) {
+    return (
+      <div ref={containerRef} className="py-6 text-center text-slate-400 text-sm font-bold">
+        Les créneaux disponibles s&apos;afficheront ici.
+      </div>
+    );
+  }
 
   if (loading) {
     return (

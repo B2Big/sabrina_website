@@ -87,21 +87,29 @@ export async function createReservationSurPlace(prevState: any, formData: FormDa
   let slotEnd: Date | null = null;
   const lockId = typeof rawData.lockId === 'string' && rawData.lockId.trim() ? rawData.lockId.trim() : null;
 
-  if (rawData.slotStart || rawData.slotEnd) {
-    const startStr = typeof rawData.slotStart === 'string' ? rawData.slotStart : '';
-    const endStr = typeof rawData.slotEnd === 'string' ? rawData.slotEnd : '';
+  // Créneau OBLIGATOIRE : toute réservation doit avoir une date/heure.
+  const startStr = typeof rawData.slotStart === 'string' ? rawData.slotStart.trim() : '';
+  const endStr = typeof rawData.slotEnd === 'string' ? rawData.slotEnd.trim() : '';
+  if (!startStr || !endStr) {
+    return {
+      success: false,
+      message: "Veuillez choisir un créneau pour réserver.",
+      errors: undefined,
+    };
+  }
 
-    slotStart = new Date(startStr);
-    slotEnd = new Date(endStr);
+  slotStart = new Date(startStr);
+  slotEnd = new Date(endStr);
 
-    if (isNaN(slotStart.getTime()) || isNaN(slotEnd.getTime()) || slotEnd.getTime() <= slotStart.getTime()) {
-      return {
-        success: false,
-        message: "Le créneau sélectionné est invalide. Veuillez en choisir un autre."
-      };
-    }
+  if (isNaN(slotStart.getTime()) || isNaN(slotEnd.getTime()) || slotEnd.getTime() <= slotStart.getTime()) {
+    return {
+      success: false,
+      message: "Le créneau sélectionné est invalide. Veuillez en choisir un autre."
+    };
+  }
 
-    // Le créneau est-il réservable ? (proposé + capacité, hors notre verrou)
+  // Le créneau est-il réservable ? (proposé + capacité, hors notre verrou)
+  {
     const check = await checkSlotBookable(slotStart, slotEnd, lockId ?? undefined);
     if (!check.ok) {
       return {

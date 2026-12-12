@@ -59,6 +59,11 @@ function ContactFormContent() {
     setSelectedSlot(null);
   }, [firstItemId]);
 
+  // Panier vide → revenir au mode "sur place" (évite un bouton payer incohérent)
+  useEffect(() => {
+    if (items.length === 0) setPaymentMode('onsite');
+  }, [items.length]);
+
   // Trigger Confetti on Success & Clear Cart
   useEffect(() => {
     if (state.success) {
@@ -415,7 +420,7 @@ function ContactFormContent() {
                 <>
                 <Button
                     type="button"
-                    disabled={isPending || isCheckoutLoading || !cguAccepted}
+                    disabled={isPending || isCheckoutLoading || !cguAccepted || items.length === 0}
                     onClick={() => requireWomenConfirm(async () => {
                         try {
                             setIsCheckoutLoading(true);
@@ -508,7 +513,7 @@ function ContactFormContent() {
                 {Number(total) >= 35 && (
                     <Button
                         type="button"
-                        disabled={isPending || isCheckoutLoading || !cguAccepted}
+                        disabled={isPending || isCheckoutLoading || !cguAccepted || items.length === 0}
                         onClick={() => requireWomenConfirm(async () => {
                             try {
                                 setIsCheckoutLoading(true);
