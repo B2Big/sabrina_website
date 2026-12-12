@@ -8,7 +8,7 @@ import {
   sendReservationToSabrina
 } from "@/lib/resend";
 import { prisma } from "@/lib/db-services";
-import { isSlotFree, releaseSlotLock } from "@/lib/booking";
+import { checkSlotBookable, releaseSlotLock } from "@/lib/booking";
 
 // ============================================
 // SCHÉMAS DE VALIDATION
@@ -93,19 +93,19 @@ export async function createReservationSurPlace(prevState: any, formData: FormDa
       };
     }
 
-    // Le créneau est-il encore libre ? (en ignorant notre propre verrou)
-    const free = await isSlotFree(slotStart, slotEnd, lockId ?? undefined);
-    if (!free) {
+    // Le créneau est-il réservable ? (proposé + capacité, hors notre verrou)
+    const check = await checkSlotBookable(slotStart, slotEnd, lockId ?? undefined);
+    if (!check.ok) {
       return {
         success: false,
-        message: "Ce créneau vient d'être réservé par quelqu'un d'autre. Veuillez en choisir un autre."
+        message: check.reason || "Ce créneau n'est plus disponible. Veuillez en choisir un autre."
       };
     }
   }
 
   try {
     // Parser le panier
-    let cartItems: Array<{ title: string; price: string; quantity: number }> = [];
+    let cartItems: Array<{ id?: string; title: string; price: string; quantity: number }> = [];
     let total = "0";
 
     if (cart) {
@@ -128,13 +128,28 @@ export async function createReservationSurPlace(prevState: any, formData: FormDa
       };
     }
 
-    // Calculer le total numérique
-    const totalAmount = cartItems.reduce((sum, item) => {
-      const price = parseFloat(item.price) || 0;
-      return sum + (price * item.quantity);
+    // 🔒 SÉCURITÉ : relire les prix en base (ne jamais faire confiance au panier client)
+    const serviceIds = cartItems.map((i) => i.id).filter((id): id is string => Boolean(id));
+    const servicesFromDb = serviceIds.length > 0
+      ? await prisma.service.findMany({ where: { id: { in: serviceIds } }, select: { id: true, title: true, price: true } })
+      : [];
+    const servicesMap = new Map(servicesFromDb.map((s) => [s.id, s]));
+
+    const safeItems = cartItems.map((item) => {
+      const dbService = item.id ? servicesMap.get(item.id) : undefined;
+      return {
+        title: dbService?.title ?? item.title,
+        price: dbService ? dbService.price : item.price,
+        quantity: item.quantity,
+      };
+    });
+
+    // Calculer le total numérique à partir des prix serveur
+    const totalAmount = safeItems.reduce((sum, item) => {
+      return sum + ((parseFloat(item.price.replace(/[^0-9.]/g, '')) || 0) * item.quantity);
     }, 0);
 
-    console.log("📦 Services:", cartItems.map(i => `${i.quantity}x ${i.title}`).join(', '));
+    console.log("📦 Services:", safeItems.map(i => `${i.quantity}x ${i.title}`).join(', '));
     console.log("💰 Total:", totalAmount, "€");
 
     // Date utilisée pour les emails : le créneau choisi prime sur la date simple
@@ -148,9 +163,9 @@ export async function createReservationSurPlace(prevState: any, formData: FormDa
         customerEmail: email,
         customerPhone: phone,
         message: cleanMessage,
-        serviceTitle: cartItems.map(i => i.title).join(', '),
-        servicePrice: parseFloat(cartItems[0].price) || 0, // Prix du premier service
-        quantity: cartItems.reduce((acc, i) => acc + i.quantity, 0),
+        serviceTitle: safeItems.map(i => i.title).join(', '),
+        servicePrice: parseFloat((safeItems[0]?.price ?? '0').replace(/[^0-9.]/g, '')) || 0, // Prix du premier service
+        quantity: safeItems.reduce((acc, i) => acc + i.quantity, 0),
         totalAmount: totalAmount,
         paymentMethod: 'sur_place',
         requestedDate: finalRequestedDate,
@@ -172,7 +187,7 @@ export async function createReservationSurPlace(prevState: any, formData: FormDa
         customerName: name,
         customerEmail: email,
         reservationId: reservation.id,
-        services: cartItems,
+        services: safeItems,
         total: totalAmount,
         requestedDate: finalRequestedDate,
         slot: slotStart && slotEnd ? { start: slotStart, end: slotEnd } : null,
@@ -192,7 +207,7 @@ export async function createReservationSurPlace(prevState: any, formData: FormDa
         customerName: name,
         customerEmail: email,
         customerPhone: phone,
-        services: cartItems,
+        services: safeItems,
         total: totalAmount,
         message: cleanMessage,
         requestedDate: finalRequestedDate,

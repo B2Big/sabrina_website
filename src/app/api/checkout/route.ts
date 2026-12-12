@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe';
 import { prisma, getActivePromotions } from '@/lib/db-services';
 import { parsePriceToNumber, applyPromotionDiscount } from '@/lib/pricing';
-import { isSlotFree, releaseSlotLock } from '@/lib/booking';
+import { checkSlotBookable, releaseSlotLock, PENDING_PAYMENT_TTL_MINUTES } from '@/lib/booking';
 import { checkoutSchema } from '@/lib/validations/schemas';
 import { rateLimit, RateLimitConfigs, getClientIp, rateLimitExceededResponse } from '@/lib/rate-limit';
 import { sendNotificationToSabrinaStripePending, sendConfirmationToCustomerStripePending } from '@/lib/resend';
@@ -57,11 +57,11 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Créneau invalide' }, { status: 400 });
       }
 
-      // Le créneau est-il encore libre ? (en ignorant notre propre verrou)
-      const free = await isSlotFree(validatedSlotStart, validatedSlotEnd, lockId);
-      if (!free) {
+      // Le créneau est-il encore réservable ? (proposé + capacité, hors notre verrou)
+      const check = await checkSlotBookable(validatedSlotStart, validatedSlotEnd, lockId);
+      if (!check.ok) {
         return NextResponse.json(
-          { error: 'Ce créneau vient d\'être réservé. Veuillez en choisir un autre.' },
+          { error: check.reason || 'Ce créneau n\'est plus disponible. Veuillez en choisir un autre.' },
           { status: 409 }
         );
       }
@@ -195,6 +195,10 @@ export async function POST(req: Request) {
         requestedDate: finalRequestedDate,
         startAt: validatedSlotStart,
         endAt: validatedSlotEnd,
+        // TTL : si le paiement est abandonné, le créneau se libère tout seul
+        holdExpiresAt: validatedSlotStart
+          ? new Date(Date.now() + PENDING_PAYMENT_TTL_MINUTES * 60000)
+          : null,
       }
     });
 
@@ -262,50 +266,57 @@ export async function POST(req: Request) {
       console.log('💳 [CHECKOUT] Mode paiement: Toutes méthodes');
     }
 
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: paymentMethodTypes,
-      line_items: lineItems,
-      mode: 'payment',
-      success_url: `${baseUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${baseUrl}/?canceled=true#contact`,
+    let session: Stripe.Checkout.Session;
+    try {
+      session = await stripe.checkout.sessions.create({
+        payment_method_types: paymentMethodTypes,
+        line_items: lineItems,
+        mode: 'payment',
+        success_url: `${baseUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${baseUrl}/?canceled=true#contact`,
 
-      // Pré-remplir l'email client sur la page Stripe
-      customer_email: customerEmail,
-
-      // 📧 Champ personnalisé : Newsletter
-      custom_fields: [
-        {
-          key: 'newsletter_consent',
-          label: {
-            type: 'custom',
-            custom: 'Recevoir nos offres par email'
-          },
-          type: 'dropdown',
-          dropdown: {
-            options: [
-              { label: 'Oui, je m\'abonne', value: 'yes' },
-              { label: 'Non merci', value: 'no' }
-            ]
-          },
-          optional: true
-        }
-      ],
-
-      // 💾 Lier la session Stripe à notre réservation
-      metadata: {
-        reservation_id: reservation.id,
-        item_count: items.length.toString(),
-        total_amount: (totalAmount / 100).toFixed(2),
-        service_ids: serviceIds.join(','),
-        customer_name: customerName,
+        // Pré-remplir l'email client sur la page Stripe
         customer_email: customerEmail,
-        customer_phone: customerPhone,
-        customer_message: message?.substring(0, 500) || '',
-        newsletter_optin: newsletter ? 'yes' : 'no',
-        slot_start: validatedSlotStart ? validatedSlotStart.toISOString() : '',
-        slot_end: validatedSlotEnd ? validatedSlotEnd.toISOString() : '',
-      }
-    });
+
+        // 📧 Champ personnalisé : Newsletter
+        custom_fields: [
+          {
+            key: 'newsletter_consent',
+            label: {
+              type: 'custom',
+              custom: 'Recevoir nos offres par email'
+            },
+            type: 'dropdown',
+            dropdown: {
+              options: [
+                { label: 'Oui, je m\'abonne', value: 'yes' },
+                { label: 'Non merci', value: 'no' }
+              ]
+            },
+            optional: true
+          }
+        ],
+
+        // 💾 Lier la session Stripe à notre réservation
+        metadata: {
+          reservation_id: reservation.id,
+          item_count: items.length.toString(),
+          total_amount: (totalAmount / 100).toFixed(2),
+          service_ids: serviceIds.join(','),
+          customer_name: customerName,
+          customer_email: customerEmail,
+          customer_phone: customerPhone,
+          customer_message: message?.substring(0, 500) || '',
+          newsletter_optin: newsletter ? 'yes' : 'no',
+          slot_start: validatedSlotStart ? validatedSlotStart.toISOString() : '',
+          slot_end: validatedSlotEnd ? validatedSlotEnd.toISOString() : '',
+        }
+      });
+    } catch (stripeError) {
+      // Aucune session Stripe ne pourra libérer cette réservation : on la supprime
+      await prisma.reservation.delete({ where: { id: reservation.id } }).catch(() => {});
+      throw stripeError;
+    }
 
     // 💾 ÉTAPE 2: METTRE À JOUR LA RÉSERVATION AVEC LE SESSION ID STRIPE
     await prisma.reservation.update({

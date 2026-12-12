@@ -164,7 +164,8 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     data: {
       status: 'paye_confirme',
       stripePaymentId: session.payment_intent as string,
-      paidAt: new Date()
+      paidAt: new Date(),
+      holdExpiresAt: null, // le créneau est définitivement occupé
     }
   })
 

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSlotLock, HOLD_MINUTES } from '@/lib/booking';
+import { rateLimit, RateLimitConfigs, getClientIp, rateLimitExceededResponse } from '@/lib/rate-limit';
 
 /**
  * POST /api/slots/lock
@@ -16,6 +17,13 @@ const MAX_FORWARD_DAYS = 120;
 
 export async function POST(req: Request) {
   try {
+    // 🔒 Rate limiting : évite le blocage massif de créneaux par un script
+    const clientIp = getClientIp(req);
+    const rateLimitResult = rateLimit(`slots-lock:${clientIp}`, RateLimitConfigs.CHECKOUT);
+    if (!rateLimitResult.success) {
+      return rateLimitExceededResponse(rateLimitResult.reset);
+    }
+
     const body = await req.json();
     const startStr = typeof body?.start === 'string' ? body.start : null;
     const endStr = typeof body?.end === 'string' ? body.end : null;
