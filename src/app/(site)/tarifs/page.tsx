@@ -6,7 +6,9 @@ import { parsePriceToNumber, applyPromotionDiscount } from '@/lib/pricing';
 
 const SITE_URL = 'https://sab-fit.com';
 
-export const dynamic = 'force-dynamic';
+// ISR : page régénérée au plus toutes les 60 s (prix/promos frais, sans requête DB
+// systématique). force-dynamic a été retiré : la page ne lit aucun searchParams.
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'Tarifs coaching & massage | Sab-Fit — Var (83)',
