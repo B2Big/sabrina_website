@@ -249,6 +249,47 @@ export async function dispoSetBookingOpen(token: string, open: boolean) {
   return { success: true, open }
 }
 
+/**
+ * Vide TOUT le planning à venir : supprime tous les créneaux proposés et tous
+ * les cours (passés inclus) SAUF ceux qui portent une réservation active.
+ * Permet à Sabrina de « tout fermer » (calendrier + cours) d'un seul geste.
+ */
+export async function dispoClearAllSlots(token: string) {
+  assertToken(token)
+
+  const now = new Date()
+
+  // Réservations actives futures à protéger
+  const reservations = await prisma.reservation.findMany({
+    where: {
+      AND: [
+        { startAt: { not: null } },
+        { endAt: { gt: now } },
+        { status: { not: 'annule' } },
+      ],
+    },
+    select: { startAt: true, endAt: true },
+  })
+
+  const slots = await prisma.availabilitySlot.findMany({
+    where: { endAt: { gt: now } },
+    select: { id: true, startAt: true, endAt: true },
+  })
+
+  const ridesReservation = (s: { startAt: Date; endAt: Date }) =>
+    reservations.some(
+      (r) => r.startAt!.getTime() < s.endAt.getTime() && r.endAt!.getTime() > s.startAt.getTime()
+    )
+
+  const ids = slots.filter((s) => !ridesReservation(s)).map((s) => s.id)
+  if (ids.length > 0) {
+    await prisma.availabilitySlot.deleteMany({ where: { id: { in: ids } } })
+  }
+
+  revalidatePath('/')
+  return { success: true, deleted: ids.length, kept: slots.length - ids.length }
+}
+
 export async function dispoSetHours(
   token: string,
   dateStr: string,

@@ -14,6 +14,7 @@ import {
   dispoAddClass,
   dispoRemoveSlot,
   dispoSetBookingOpen,
+  dispoClearAllSlots,
 } from '@/app/dispo/dispo-actions';
 
 const HOURS = ['08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'];
@@ -399,6 +400,27 @@ export function DispoManager({ token }: { token: string }) {
     }
   };
 
+  const clearAll = async () => {
+    if (busy) return;
+    if (!window.confirm('Supprimer TOUS les créneaux et cours à venir ? Les rendez-vous déjà réservés sont conservés.')) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const r = await dispoClearAllSlots(token);
+      if (!r.success) {
+        setError('Erreur lors de la suppression');
+      } else {
+        setNotice(`Planning vidé : ${r.deleted} créneau(x)/cours supprimé(s)${r.kept ? `, ${r.kept} conservé(s)` : ''} ✅`);
+      }
+      await load(true);
+    } catch {
+      setError('Erreur réseau');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const onBadgeChange = (val: string) => {
     if (val === 'none') {
       setBadgeMode('none');
@@ -459,6 +481,22 @@ export function DispoManager({ token }: { token: string }) {
             className={`min-h-[44px] px-4 rounded-xl text-sm font-black text-white disabled:opacity-50 shrink-0 ${bookingClosed ? 'bg-emerald-500' : 'bg-rose-500'}`}
           >
             {bookingClosed ? 'Réactiver' : 'Tout fermer'}
+          </button>
+        </div>
+
+        {/* Effacer tout le planning (calendrier + cours) */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-3 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-black text-slate-900">Vider le calendrier & les cours</p>
+            <p className="text-[11px] text-slate-500">Supprime tous les créneaux et cours à venir. Les RDV réservés sont conservés.</p>
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={clearAll}
+            className="min-h-[44px] px-4 rounded-xl bg-slate-900 text-white text-sm font-black disabled:opacity-50 shrink-0"
+          >
+            Tout vider
           </button>
         </div>
 
