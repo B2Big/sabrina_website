@@ -155,24 +155,29 @@ export function DispoManager({ token }: { token: string }) {
           hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Paris',
         });
         const hour = startHM.slice(0, 2);
-        if (!prop[key]) prop[key] = new Set();
-        prop[key].add(hour);
-        meta[`${key}-${hour}`] = {
-          category: s.category,
-          capacity: s.capacity,
-          label: s.label,
-          serviceId: s.serviceId,
-        };
-        list.push({
-          id: s.id,
-          day: key,
-          startHM,
-          endHM,
-          label: s.label,
-          coach: s.coach,
-          capacity: s.capacity,
-          category: s.category,
-        });
+        if (s.kind === 'class') {
+          // Cours collectif → uniquement le planning des cours
+          list.push({
+            id: s.id,
+            day: key,
+            startHM,
+            endHM,
+            label: s.label,
+            coach: s.coach,
+            capacity: s.capacity,
+            category: s.category,
+          });
+        } else {
+          // Créneau horaire → uniquement la grille du calendrier
+          if (!prop[key]) prop[key] = new Set();
+          prop[key].add(hour);
+          meta[`${key}-${hour}`] = {
+            category: s.category,
+            capacity: s.capacity,
+            label: s.label,
+            serviceId: s.serviceId,
+          };
+        }
       }
       setProposed(prop);
       setSlotMeta(meta);

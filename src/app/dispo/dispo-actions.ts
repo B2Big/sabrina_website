@@ -87,6 +87,7 @@ export async function dispoGetData(token: string) {
       label: s.label,
       coach: s.coach,
       serviceId: s.serviceId,
+      kind: s.kind,
     })),
     services: services.map((s) => ({ id: s.id, title: s.title, category: s.category })),
     unavailabilities: unavailabilities.map((u) => ({
@@ -138,7 +139,7 @@ export async function dispoToggleHour(
 
   // Déjà proposé ? → retirer, sauf s'il porte une réservation active
   const existing = await prisma.availabilitySlot.findFirst({
-    where: { startAt, endAt },
+    where: { startAt, endAt, kind: 'availability' },
   })
   if (existing) {
     const conflict = await prisma.reservation.findFirst({
@@ -184,6 +185,7 @@ export async function dispoToggleHour(
       capacity: Math.max(1, capacity || 1),
       label: label?.trim() || null,
       serviceId: serviceId ?? null,
+      kind: 'availability',
     },
   })
   revalidatePath('/')
@@ -329,6 +331,7 @@ export async function dispoSetHours(
       AND: [
         { startAt: { gte: day.start } },
         { endAt: { lte: day.end } },
+        { kind: 'availability' },
         category ? { category } : {},
       ],
     },
@@ -377,6 +380,7 @@ export async function dispoSetHours(
         capacity: cap,
         label: label?.trim() || null,
         serviceId: serviceId ?? null,
+        kind: 'availability',
       },
     })
   }
@@ -389,6 +393,7 @@ export async function dispoSetHours(
         capacity: cap,
         label: label?.trim() || null,
         serviceId: serviceId ?? null,
+        kind: 'availability',
       })),
     })
   }
@@ -468,10 +473,11 @@ export async function dispoAddClass(
       label: name,
       coach: coachName,
       serviceId: null as string | null,
+      kind: 'class',
     }
 
     const existing = await prisma.availabilitySlot.findFirst({
-      where: { startAt: start, endAt: end },
+      where: { startAt: start, endAt: end, kind: 'class' },
       select: { id: true },
     })
     if (existing) {

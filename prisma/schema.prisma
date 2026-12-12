@@ -248,6 +248,9 @@ model AvailabilitySlot {
   // Badge = service précis du catalogue (optionnel). Si renseigné, seules les
   // clientes réservant ce service voient ce créneau.
   serviceId String?  @map("service_id")
+  // "availability" = créneau horaire du calendrier. "class" = cours collectif
+  // nommé du planning. Sert à séparer les deux vues de gestion.
+  kind      String   @default("availability")
 
   createdAt DateTime @default(now()) @map("created_at")
 
