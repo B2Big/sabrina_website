@@ -106,6 +106,7 @@ export function DispoManager({ token }: { token: string }) {
   const [classCapacity, setClassCapacity] = useState(6);
   const [classCategory, setClassCategory] = useState<'Coaching' | 'Massages' | null>('Coaching');
   const [classRepeat, setClassRepeat] = useState(1);
+  const [activeTab, setActiveTab] = useState<'calendar' | 'classes'>('calendar');
 
   const days = useMemo(() => {
     const start = todayStart();
@@ -417,6 +418,25 @@ export function DispoManager({ token }: { token: string }) {
           </p>
         </header>
 
+        {/* Onglets : Calendrier / Planning des cours */}
+        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-2xl">
+          <button
+            type="button"
+            onClick={() => setActiveTab('calendar')}
+            className={`min-h-[44px] rounded-xl text-sm font-black transition-colors ${activeTab === 'calendar' ? 'bg-white text-slate-900 shadow' : 'text-slate-500'}`}
+          >
+            📅 Calendrier
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('classes')}
+            className={`min-h-[44px] rounded-xl text-sm font-black transition-colors ${activeTab === 'classes' ? 'bg-white text-slate-900 shadow' : 'text-slate-500'}`}
+          >
+            🏋️ Planning des cours
+          </button>
+        </div>
+
+        {activeTab === 'calendar' && (<>
         {/* Sélecteur badge + places */}
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-3">
           <div className="space-y-1.5">
@@ -504,6 +524,7 @@ export function DispoManager({ token }: { token: string }) {
             <span className="text-[11px] text-slate-400 font-medium">(1 = individuel, + = collectif)</span>
           </div>
         </div>
+        </>)}
 
         {/* Navigation semaine */}
         <div className="flex items-center justify-between gap-2">
@@ -526,6 +547,7 @@ export function DispoManager({ token }: { token: string }) {
           </button>
         </div>
 
+        {activeTab === 'classes' && (<>
         {/* Planning des cours de la semaine */}
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
@@ -615,7 +637,9 @@ export function DispoManager({ token }: { token: string }) {
             })}
           </div>
         </div>
+        </>)}
 
+        {activeTab === 'calendar' && (<>
         {/* Disponibilités rapides (grille horaire) */}
         <div className="overflow-x-auto pb-2">
           <div className="min-w-[560px]">
@@ -812,6 +836,7 @@ export function DispoManager({ token }: { token: string }) {
         <p className="text-center text-[11px] text-slate-400 font-medium">
           Un créneau proposé = 1 heure. Les clientes ne voient que les heures que vous proposez (et, si vous choisissez un badge service, seules celles de ce service).
         </p>
+        </>)}
 
         {/* Fiche cliente (tap sur une case réservée) */}
         {selectedReservation && (
