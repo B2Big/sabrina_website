@@ -423,7 +423,8 @@ export async function dispoAddClass(
   coach?: string | null,
   category?: string | null,
   capacity?: number,
-  repeatWeeks?: number
+  repeatWeeks?: number,
+  serviceId?: string | null
 ) {
   assertToken(token)
 
@@ -440,6 +441,18 @@ export async function dispoAddClass(
   const weeks = Math.min(26, Math.max(1, Math.floor(repeatWeeks || 1)))
   const cap = Math.max(1, capacity || 1)
   const coachName = coach?.trim() || null
+
+  // Rattachement optionnel à une prestation : détermine la catégorie/couleur et
+  // restreint la visibilité côté client à ce service précis.
+  const finalServiceId = serviceId?.trim() || null
+  let finalCategory = category ?? null
+  if (finalServiceId) {
+    const svc = await prisma.service.findUnique({
+      where: { id: finalServiceId },
+      select: { category: true },
+    })
+    if (svc) finalCategory = svc.category === 'Coaching' ? 'Coaching' : 'Massages'
+  }
 
   let added = 0
   let skipped = 0
@@ -468,11 +481,11 @@ export async function dispoAddClass(
     }
 
     const data = {
-      category: category ?? null,
+      category: finalCategory,
       capacity: cap,
       label: name,
       coach: coachName,
-      serviceId: null as string | null,
+      serviceId: finalServiceId,
       kind: 'class',
     }
 

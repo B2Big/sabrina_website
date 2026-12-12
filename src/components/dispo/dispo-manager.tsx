@@ -108,6 +108,7 @@ export function DispoManager({ token }: { token: string }) {
   const [classCapacity, setClassCapacity] = useState(6);
   const [classCategory, setClassCategory] = useState<'Coaching' | 'Massages' | null>('Coaching');
   const [classRepeat, setClassRepeat] = useState(1);
+  const [classServiceId, setClassServiceId] = useState('');
   const [activeTab, setActiveTab] = useState<'calendar' | 'classes'>('calendar');
   const [bookingClosed, setBookingClosed] = useState(false);
 
@@ -356,7 +357,8 @@ export function DispoManager({ token }: { token: string }) {
     try {
       const result = await dispoAddClass(
         token, classDate, classStart, classEnd,
-        className.trim(), classCoach, classCategory, classCapacity, classRepeat
+        className.trim(), classCoach, classCategory, classCapacity, classRepeat,
+        classServiceId || null
       );
       if (!result.success) { setError(result.error || 'Erreur'); return; }
       const extra = result.skipped ? ` · ${result.skipped} ignoré(s) (réservé)` : '';
@@ -675,6 +677,25 @@ export function DispoManager({ token }: { token: string }) {
                   <option value="Massages">Massage (rose)</option>
                 </select>
               </div>
+              <label className="text-[11px] font-bold text-slate-500 block">Prestation liée (optionnel)
+                <select
+                  value={classServiceId}
+                  onChange={(e) => setClassServiceId(e.target.value)}
+                  className="mt-1 w-full min-h-[40px] rounded-lg border-2 border-slate-200 bg-white px-2 text-sm font-bold text-slate-800"
+                >
+                  <option value="">Aucune — visible par toute la catégorie</option>
+                  {coachingServices.length > 0 && (
+                    <optgroup label="Coaching">
+                      {coachingServices.map((s) => (<option key={s.id} value={s.id}>{s.title}</option>))}
+                    </optgroup>
+                  )}
+                  {careServices.length > 0 && (
+                    <optgroup label="Massages & soins">
+                      {careServices.map((s) => (<option key={s.id} value={s.id}>{s.title}</option>))}
+                    </optgroup>
+                  )}
+                </select>
+              </label>
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-bold text-slate-500">Répéter chaque semaine :</span>
                 <select value={classRepeat} onChange={(e) => setClassRepeat(Number(e.target.value))} className="min-h-[40px] rounded-lg border-2 border-slate-200 bg-white px-2 text-sm font-bold text-slate-800">

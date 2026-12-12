@@ -24,6 +24,7 @@ function ContactFormContent() {
   const [cguAccepted, setCguAccepted] = useState(false);
   const [newsletterOptIn, setNewsletterOptIn] = useState(false);
   const [paymentMode, setPaymentMode] = useState<'onsite' | 'online'>('onsite');
+  const [bookingClosed, setBookingClosed] = useState(false);
   const [messageText, setMessageText] = useState('');
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
 
@@ -40,6 +41,10 @@ function ContactFormContent() {
   // Intercepte une action de validation : vérifie le créneau (obligatoire), puis
   // la fenêtre "femmes uniquement" si le panier contient des soins.
   const requireWomenConfirm = (action: () => void) => {
+    if (bookingClosed) {
+      setCheckoutError('Les réservations sont temporairement fermées. Merci de revenir bientôt.');
+      return;
+    }
     if (items.length > 0 && !selectedSlot) {
       setCheckoutError('Veuillez choisir un créneau avant de réserver.');
       document.getElementById('slot-date')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -250,6 +255,7 @@ function ContactFormContent() {
               <SlotPicker
                 serviceId={items[0]?.id ?? null}
                 onSlotChange={setSelectedSlot}
+                onClosedChange={setBookingClosed}
               />
               {items.length === 0 && (
                 <p className="text-[11px] text-slate-400 font-medium mt-3">
@@ -386,12 +392,18 @@ function ContactFormContent() {
             </div>
           )}
 
+          {bookingClosed && (
+            <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-600 text-sm font-bold text-center">
+              🔴 Les réservations sont temporairement fermées. Merci de revenir bientôt.
+            </div>
+          )}
+
           <div className="flex flex-col gap-3 pt-2">
             {paymentMode === 'onsite' && (
               <>
                 <Button
                   type="button"
-                  disabled={isPending || isCheckoutLoading || !cguAccepted || items.length === 0}
+                  disabled={isPending || isCheckoutLoading || !cguAccepted || items.length === 0 || bookingClosed}
                   onClick={() => requireWomenConfirm(() => formRef.current?.requestSubmit())}
                   className="w-full h-auto min-h-[4rem] py-3 text-sm sm:text-base md:text-lg rounded-2xl bg-slate-900 text-white hover:bg-slate-800 shadow-xl shadow-slate-900/10 font-black tracking-tight transition-all transform hover:-translate-y-1 active:translate-y-0 disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none px-4 flex items-center justify-center gap-2"
                 >
@@ -420,7 +432,7 @@ function ContactFormContent() {
                 <>
                 <Button
                     type="button"
-                    disabled={isPending || isCheckoutLoading || !cguAccepted || items.length === 0}
+                    disabled={isPending || isCheckoutLoading || !cguAccepted || items.length === 0 || bookingClosed}
                     onClick={() => requireWomenConfirm(async () => {
                         try {
                             setIsCheckoutLoading(true);
@@ -513,7 +525,7 @@ function ContactFormContent() {
                 {Number(total) >= 35 && (
                     <Button
                         type="button"
-                        disabled={isPending || isCheckoutLoading || !cguAccepted || items.length === 0}
+                        disabled={isPending || isCheckoutLoading || !cguAccepted || items.length === 0 || bookingClosed}
                         onClick={() => requireWomenConfirm(async () => {
                             try {
                                 setIsCheckoutLoading(true);

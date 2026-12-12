@@ -28,15 +28,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
 
   const addToCart = useCallback((service: Service) => {
-    setItems((prev) => {
-      const existing = prev.find((i) => i.id === service.id);
-      if (existing) {
-        return prev.map((i) =>
-          i.id === service.id ? { ...i, quantity: i.quantity + 1 } : i
-        );
-      }
-      return [...prev, { ...service, quantity: 1 }];
-    });
+    // Réservation = 1 séance par prestation : on n'incrémente pas la quantité
+    // (sinon on facturerait N séances pour un seul créneau réservé).
+    setItems((prev) =>
+      prev.some((i) => i.id === service.id) ? prev : [...prev, { ...service, quantity: 1 }]
+    );
   }, []);
 
   const removeFromCart = useCallback((serviceId: string) => {

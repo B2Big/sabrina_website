@@ -13,6 +13,7 @@ export type SelectedSlot = {
 type SlotPickerProps = {
   serviceId?: string | null;
   onSlotChange: (slot: SelectedSlot | null) => void;
+  onClosedChange?: (closed: boolean) => void;
 };
 
 type DaySlots = { date: string; slots: { start: string; end: string; remaining: number; category: string | null; label: string | null }[] };
@@ -30,7 +31,7 @@ function formatDay(dateStr: string): string {
   });
 }
 
-export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
+export function SlotPicker({ serviceId, onSlotChange, onClosedChange }: SlotPickerProps) {
   const [days, setDays] = useState<DaySlots[]>([]);
   const [loading, setLoading] = useState(true);
   const [locking, setLocking] = useState(false);
@@ -46,6 +47,8 @@ export function SlotPicker({ serviceId, onSlotChange }: SlotPickerProps) {
   // Référence au créneau sélectionné pour libérer son verrou quand il change.
   const selectedRef = useRef<SelectedSlot | null>(null);
   useEffect(() => { selectedRef.current = selected; }, [selected]);
+  // Remonte l'état "réservations fermées" au parent (pour le bon message)
+  useEffect(() => { onClosedChange?.(closed); }, [closed, onClosedChange]);
   const prevServiceRef = useRef<string | null | undefined>(undefined);
 
   // Libère un verrou posé par le client (best-effort, non bloquant).
