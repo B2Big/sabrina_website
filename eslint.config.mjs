@@ -29,6 +29,8 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-explicit-any": "warn",
       "@typescript-eslint/no-require-imports": "warn",
       "react-hooks/set-state-in-effect": "warn",
+      // Limitation du React Compiler sur des useCallback existants (booking-manager)
+      "react-hooks/preserve-manual-memoization": "warn",
     },
   },
 ]);
