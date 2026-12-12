@@ -2,7 +2,7 @@
 
 import { prisma } from '@/lib/db-services'
 import { revalidatePath } from 'next/cache'
-import { buildLocalDateTime } from '@/lib/slots'
+import { buildLocalDateTime, parseDayDate } from '@/lib/slots'
 
 /**
  * Actions de la page /dispo — protégées par un jeton magique (DISPO_MAGIC_TOKEN).
@@ -184,6 +184,164 @@ export async function dispoCloseDay(token: string, dateStr: string) {
 export async function dispoRemoveUnavailability(token: string, id: string) {
   assertToken(token)
   await prisma.unavailability.deleteMany({ where: { id } })
+  revalidatePath('/')
+  return { success: true }
+}
+
+/**
+ * Remplace TOUTES les heures proposées d'un jour en UN SEUL appel.
+ * Les heures occupées par une réservation sont protégées (jamais supprimées,
+ * jamais ajoutées par-dessus).
+ */
+export async function dispoSetHours(token: string, dateStr: string, hours: string[]) {
+  assertToken(token)
+
+  const day = parseDayDate(dateStr)
+  if (!day) return { success: false, error: 'Date invalide' }
+
+  const desired = new Set((hours || []).filter((h) => /^([01]\d|2[0-3])$/.test(h)))
+
+  // 1. Réservations actives du jour
+  const reservations = await prisma.reservation.findMany({
+    where: {
+      AND: [
+        { startAt: { not: null } },
+        { startAt: { lt: day.end } },
+        { endAt: { gt: day.start } },
+        { status: { not: 'annule' } },
+      ],
+    },
+    select: { startAt: true, endAt: true },
+  })
+
+  const overlapsReservation = (start: Date, end: Date) =>
+    reservations.some((r) => r.startAt!.getTime() < end.getTime() && r.endAt!.getTime() > start.getTime())
+
+  // 2. Slots déjà proposés ce jour-là
+  const existing = await prisma.availabilitySlot.findMany({
+    where: { AND: [{ startAt: { gte: day.start } }, { endAt: { lte: day.end } }] },
+    select: { id: true, startAt: true },
+  })
+
+  const hourOf = (d: Date) =>
+    d.toLocaleTimeString('fr-FR', { hour: '2-digit', hour12: false, timeZone: 'Europe/Paris' }).slice(0, 2)
+
+  // 3. Supprimer les slots non désirés (sauf ceux qui chevauchent une réservation)
+  const idsToDelete = existing
+    .filter((s) => !desired.has(hourOf(s.startAt)))
+    .map((s) => s.id)
+
+  // 4. Ajouter les heures manquantes (sauf si réservées)
+  const existingHours = new Set(existing.map((s) => hourOf(s.startAt)))
+  const toAdd: Date[] = []
+  for (const h of desired) {
+    if (existingHours.has(h)) continue
+    const start = buildLocalDateTime(dateStr, `${h}:00`)
+    if (!start) continue
+    const end = new Date(start.getTime() + 3600 * 1000)
+    if (overlapsReservation(start, end)) continue
+    toAdd.push(start)
+  }
+
+  if (idsToDelete.length > 0) {
+    await prisma.availabilitySlot.deleteMany({ where: { id: { in: idsToDelete } } })
+  }
+  if (toAdd.length > 0) {
+    await prisma.availabilitySlot.createMany({
+      data: toAdd.map((startAt) => ({ startAt, endAt: new Date(startAt.getTime() + 3600 * 1000) })),
+    })
+  }
+
+  revalidatePath('/')
+  return { success: true, deleted: idsToDelete.length, added: toAdd.length }
+}
+
+// ============================================
+// ANNULATION & REMBOURSEMENT (depuis la fiche cliente)
+// ============================================
+
+import { stripe } from '@/lib/stripe'
+import { sendCancellationToCustomer, sendRefundNotificationToCustomer } from '@/lib/resend'
+import { deleteGoogleEventForReservation } from '@/lib/google-calendar'
+
+/** Annule une réservation (créneau libéré, email client). */
+export async function dispoCancelReservation(token: string, id: string) {
+  assertToken(token)
+
+  const reservation = await prisma.reservation.findUnique({ where: { id } })
+  if (!reservation) return { success: false, error: 'Réservation introuvable' }
+
+  const updated = await prisma.reservation.updateMany({
+    where: { id, status: { not: 'annule' } },
+    data: { status: 'annule' },
+  })
+  if (updated.count === 0) return { success: false, error: 'Réservation déjà annulée' }
+
+  // Supprimer l'événement Google Calendar si présent
+  try {
+    await deleteGoogleEventForReservation(reservation.googleEventId)
+  } catch {}
+
+  // Email client (non bloquant)
+  try {
+    await sendCancellationToCustomer({
+      customerName: reservation.customerName,
+      customerEmail: reservation.customerEmail,
+      reservationId: reservation.id,
+      refunded: false,
+    })
+  } catch {}
+
+  revalidatePath('/')
+  return { success: true }
+}
+
+/**
+ * Rembourse une réservation payée en ligne (refund Stripe) puis l'annule.
+ * Le webhook charge.refunded confirmera côté Stripe (idempotent).
+ */
+export async function dispoRefundReservation(token: string, id: string) {
+  assertToken(token)
+
+  const reservation = await prisma.reservation.findUnique({ where: { id } })
+  if (!reservation) return { success: false, error: 'Réservation introuvable' }
+
+  if (reservation.status !== 'paye_confirme') {
+    return { success: false, error: 'Cette réservation n\'est pas payée en ligne' }
+  }
+
+  if (!reservation.stripePaymentId) {
+    return { success: false, error: 'Aucun paiement Stripe lié à cette réservation' }
+  }
+
+  // 1. Remboursement Stripe (montant complet)
+  try {
+    await stripe.refunds.create({ payment_intent: reservation.stripePaymentId })
+  } catch (stripeError: any) {
+    console.error('[DISPO] Échec remboursement Stripe:', stripeError?.message)
+    return { success: false, error: 'Remboursement refusé par Stripe : ' + (stripeError?.message || 'erreur inconnue') }
+  }
+
+  // 2. Annuler la réservation (libère le créneau)
+  await prisma.reservation.updateMany({
+    where: { id, status: { not: 'annule' } },
+    data: { status: 'annule' },
+  })
+
+  // 3. Supprimer l'événement Google Calendar si présent
+  try {
+    await deleteGoogleEventForReservation(reservation.googleEventId)
+  } catch {}
+
+  // 4. Email client (non bloquant)
+  try {
+    await sendRefundNotificationToCustomer({
+      customerName: reservation.customerName,
+      customerEmail: reservation.customerEmail,
+      reservationId: reservation.id,
+    })
+  } catch {}
+
   revalidatePath('/')
   return { success: true }
 }

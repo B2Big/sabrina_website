@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Comic_Neue } from "next/font/google";
 import "./globals.css";
-import { MobileNav } from "@/components/mobile-nav";
-import InstallPrompt from "@/components/pwa/InstallPrompt";
+import { AppShell } from "@/components/app-shell";
 import { CartProvider } from "@/context/cart-context";
 import { Toaster } from "sonner";
 import { StructuredData } from "@/components/json-ld";
@@ -123,8 +122,7 @@ export default function RootLayout({
           <main id="main-content">
             {children}
           </main>
-          <InstallPrompt />
-          <MobileNav />
+          <AppShell />
           <Toaster position="top-center" />
         </CartProvider>
       </body>

@@ -1024,6 +1024,71 @@ export async function sendNotificationToSabrinaStripePending({
 // ============================================
 
 /**
+ * Email au CLIENT — Réservation annulée par la praticienne.
+ */
+export async function sendCancellationToCustomer({
+  customerName,
+  customerEmail,
+  reservationId,
+  refunded,
+}: {
+  customerName: string;
+  customerEmail: string;
+  reservationId: string;
+  refunded?: boolean;
+}) {
+  console.log("📧 [ANNULATION] Email annulation client:", customerEmail);
+
+  const safeName = escapeHtml(customerName);
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+      <head><meta charset="utf-8"></head>
+      <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f1f5f9;">
+        <div style="max-width: 600px; margin: 0 auto; background-color: white; border-radius: 16px; overflow: hidden;">
+          <div style="background: linear-gradient(135deg, #64748b 0%, #475569 100%); padding: 30px; text-align: center;">
+            <h1 style="margin: 0; color: white; font-size: 24px; font-weight: bold;">Réservation annulée</h1>
+            <p style="margin: 10px 0 0 0; color: #e2e8f0; font-size: 14px;">Référence: ${reservationId.slice(0, 8).toUpperCase()}</p>
+          </div>
+          <div style="padding: 30px;">
+            <p style="color: #475569; font-size: 16px; line-height: 1.6;">
+              Bonjour <strong>${safeName}</strong>,
+            </p>
+            <p style="color: #475569; font-size: 16px; line-height: 1.6;">
+              Votre réservation a été annulée. ${refunded ? 'Le remboursement a été effectué et sera visible sur votre compte sous quelques jours ouvrés.' : 'Nous sommes désolés pour ce contretemps.'}
+            </p>
+            <p style="color: #475569; font-size: 16px; line-height: 1.6;">
+              Vous pouvez réserver un nouveau créneau à tout moment sur le site.
+            </p>
+            <div style="text-align: center; margin: 25px 0;">
+              <a href="https://www.sab-fit.com/#contact" style="display: inline-block; background: #3b82f6; color: white; padding: 14px 28px; border-radius: 10px; text-decoration: none; font-weight: bold;">
+                Choisir un autre créneau
+              </a>
+            </div>
+            <p style="color: #64748b; font-size: 14px;">
+              Une question ? Contactez Sabrina au <strong>06 66 26 24 29</strong>.
+            </p>
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+
+  try {
+    return await resend.emails.send({
+      from: FROM_EMAIL,
+      to: customerEmail,
+      subject: `Réservation annulée - Réf: ${reservationId.slice(0, 8).toUpperCase()}`,
+      html,
+    });
+  } catch (error) {
+    console.error("❌ Erreur email annulation:", error);
+    throw error;
+  }
+}
+
+/**
  * Email au CLIENT — Échec de paiement en ligne.
  * Informe que le créneau est libéré et propose de réessayer.
  */

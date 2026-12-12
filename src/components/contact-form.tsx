@@ -1,9 +1,9 @@
 'use client';
 
-import { useActionState, useEffect, useState, Suspense } from 'react';
+import { useActionState, useEffect, useState, useRef, Suspense } from 'react';
 import { createReservationSurPlace } from '@/app/actions';
 import { Button } from '@/components/ui/button';
-import { Loader2, Send, ShoppingBag, X, CalendarCheck, CreditCard, Globe, Wallet } from 'lucide-react';
+import { Loader2, Send, ShoppingBag, X, CalendarCheck, CreditCard, Globe, Wallet, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -18,6 +18,7 @@ const initialState = {
 
 function ContactFormContent() {
   const [state, formAction, isPending] = useActionState(createReservationSurPlace, initialState);
+  const formRef = useRef<HTMLFormElement>(null);
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [cguAccepted, setCguAccepted] = useState(false);
@@ -26,7 +27,26 @@ function ContactFormContent() {
   const [messageText, setMessageText] = useState('');
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
 
+  // Fenêtre informative : soins à domicile réservés aux femmes
+  const [showWomenConfirm, setShowWomenConfirm] = useState(false);
+  const [womenConfirmed, setWomenConfirmed] = useState(false);
+  const pendingActionRef = useRef<(() => void) | null>(null);
+
   const { items, total, removeFromCart, clearCart } = useCart();
+
+  // Le panier contient-il un soin (massage/cure) ?
+  const hasCareServices = items.some((i) => i.category !== 'Coaching');
+
+  // Intercepte une action de validation : si le panier contient des soins et que
+  // la confirmation n'a pas encore été donnée, on affiche la fenêtre d'abord.
+  const requireWomenConfirm = (action: () => void) => {
+    if (hasCareServices && !womenConfirmed) {
+      pendingActionRef.current = action;
+      setShowWomenConfirm(true);
+      return;
+    }
+    action();
+  };
 
   // Si le premier service du panier change, invalider le créneau sélectionné
   const firstItemId = items[0]?.id ?? null;
@@ -57,7 +77,7 @@ function ContactFormContent() {
   }, [state.success, clearCart]);
 
   return (
-    <form action={formAction} className="space-y-8">
+    <form ref={formRef} action={formAction} className="space-y-8">
       {state.success ? (
         <div className="flex flex-col items-center justify-center py-16 text-center space-y-6 animate-in fade-in zoom-in duration-500">
           <div className="w-24 h-24 bg-green-50 rounded-full flex items-center justify-center shadow-inner">
@@ -354,8 +374,9 @@ function ContactFormContent() {
             {paymentMode === 'onsite' && (
               <>
                 <Button
-                  type="submit"
+                  type="button"
                   disabled={isPending || isCheckoutLoading || !cguAccepted || items.length === 0}
+                  onClick={() => requireWomenConfirm(() => formRef.current?.requestSubmit())}
                   className="w-full h-auto min-h-[4rem] py-3 text-sm sm:text-base md:text-lg rounded-2xl bg-slate-900 text-white hover:bg-slate-800 shadow-xl shadow-slate-900/10 font-black tracking-tight transition-all transform hover:-translate-y-1 active:translate-y-0 disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none px-4 flex items-center justify-center gap-2"
                 >
                   {isPending ? (
@@ -384,7 +405,7 @@ function ContactFormContent() {
                 <Button
                     type="button"
                     disabled={isPending || isCheckoutLoading || !cguAccepted}
-                    onClick={async () => {
+                    onClick={() => requireWomenConfirm(async () => {
                         try {
                             setIsCheckoutLoading(true);
                             setCheckoutError(null);
@@ -456,7 +477,7 @@ function ContactFormContent() {
                         } finally {
                             setIsCheckoutLoading(false);
                         }
-                    }}
+                    })}
                     className="w-full h-auto min-h-[4rem] py-3 text-sm sm:text-base md:text-lg rounded-2xl bg-[#3B82F6] text-white hover:bg-blue-600 shadow-xl shadow-blue-500/20 font-black tracking-tight transition-all transform hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 px-4 disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
                 >
                     {isCheckoutLoading ? (
@@ -477,7 +498,7 @@ function ContactFormContent() {
                     <Button
                         type="button"
                         disabled={isPending || isCheckoutLoading || !cguAccepted}
-                        onClick={async () => {
+                        onClick={() => requireWomenConfirm(async () => {
                             try {
                                 setIsCheckoutLoading(true);
                                 setCheckoutError(null);
@@ -549,7 +570,7 @@ function ContactFormContent() {
                             } finally {
                                 setIsCheckoutLoading(false);
                             }
-                        }}
+                        })}
                         className="w-full h-auto min-h-[4rem] py-3 text-sm sm:text-base md:text-lg rounded-2xl bg-[#FFB3C7] text-[#0A0B09] hover:bg-[#FF9BB5] shadow-xl shadow-pink-500/20 font-black tracking-tight transition-all transform hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 px-4 disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none border-2 border-pink-300"
                     >
                         {isCheckoutLoading ? (
@@ -582,6 +603,56 @@ function ContactFormContent() {
           </div>
         </>
       )}
+        {/* Fenêtre informative : soins à domicile réservés aux femmes */}
+        {showWomenConfirm && (
+          <div
+            className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+            onClick={() => {
+              setShowWomenConfirm(false);
+              pendingActionRef.current = null;
+            }}
+          >
+            <div
+              className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in text-center"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="w-14 h-14 mx-auto bg-care/10 rounded-full flex items-center justify-center">
+                <Sparkles className="w-7 h-7 text-care" />
+              </div>
+              <h3 className="text-xl font-black text-slate-900">Information importante</h3>
+              <p className="text-slate-600 font-medium leading-relaxed">
+                Les <strong className="text-slate-900">soins à domicile</strong> sont proposés
+                <strong className="text-care"> uniquement aux femmes</strong>. Le coaching sportif, lui,
+                reste ouvert à toutes et à tous.
+              </p>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowWomenConfirm(false);
+                    setWomenConfirmed(true);
+                    const action = pendingActionRef.current;
+                    pendingActionRef.current = null;
+                    action?.();
+                  }}
+                  className="w-full min-h-[52px] rounded-2xl bg-slate-900 text-white font-black text-base hover:bg-slate-800 transition-colors"
+                >
+                  J'ai compris, je confirme ma réservation
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowWomenConfirm(false);
+                    pendingActionRef.current = null;
+                  }}
+                  className="w-full min-h-[48px] rounded-2xl bg-white border-2 border-slate-200 text-slate-500 font-bold hover:bg-slate-50 transition-colors"
+                >
+                  Annuler
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
     </form>
   );
 }

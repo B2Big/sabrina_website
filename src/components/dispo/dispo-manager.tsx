@@ -2,11 +2,15 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Loader2, ChevronLeft, ChevronRight, Lock, Calendar } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   dispoGetData,
   dispoToggleHour,
+  dispoSetHours,
   dispoCloseDay,
   dispoRemoveUnavailability,
+  dispoCancelReservation,
+  dispoRefundReservation,
 } from '@/app/dispo/dispo-actions';
 
 const HOURS = ['08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'];
@@ -47,7 +51,7 @@ export function DispoManager({ token }: { token: string }) {
   const [closedDays, setClosedDays] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState<string | null>(null);
+  const [pendingCells, setPendingCells] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -61,8 +65,8 @@ export function DispoManager({ token }: { token: string }) {
     });
   }, [weekOffset]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const data = await dispoGetData(token);
 
@@ -109,7 +113,7 @@ export function DispoManager({ token }: { token: string }) {
     } catch {
       setError('Erreur de chargement');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [token]);
 
@@ -117,28 +121,50 @@ export function DispoManager({ token }: { token: string }) {
     load();
   }, [load]);
 
+  // Messages flottants (toasts) : ne déplacent jamais la grille
+  useEffect(() => {
+    if (error) toast.error(error);
+  }, [error]);
+  useEffect(() => {
+    if (notice) toast.success(notice);
+  }, [notice]);
+
   const toggle = async (day: string, hour: string) => {
     const key = `${day}-${hour}`;
-    if (pending) return;
-    setPending(key);
+    if (pendingCells.has(key)) return; // la case en cours est déjà traitée (empêche le double-tap)
+    const wasProposed = proposed[day]?.has(hour) ?? false;
+
+    // 1. Mise à jour INSTANTANÉE de la case (optimistic) — le tap répond immédiatement
+    const applyLocal = (state: 'added' | 'removed') => {
+      setProposed((prev) => {
+        const set = new Set(prev[day] ?? []);
+        if (state === 'added') set.add(hour);
+        else set.delete(hour);
+        return { ...prev, [day]: set };
+      });
+    };
+    applyLocal(wasProposed ? 'removed' : 'added');
+    setPendingCells((prev) => new Set(prev).add(key));
     setError(null);
     setNotice(null);
+
+    // 2. Enregistrement serveur en arrière-plan
     try {
       const result = await dispoToggleHour(token, day, hour);
       if (!result.success) {
+        // Revert si le serveur refuse
+        applyLocal(wasProposed ? 'added' : 'removed');
         setError(result.error || 'Erreur');
-      } else {
-        setProposed((prev) => {
-          const set = new Set(prev[day] ?? []);
-          if (result.state === 'added') set.add(hour);
-          else set.delete(hour);
-          return { ...prev, [day]: set };
-        });
       }
     } catch {
+      applyLocal(wasProposed ? 'added' : 'removed');
       setError('Erreur réseau');
     } finally {
-      setPending(null);
+      setPendingCells((prev) => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
     }
   };
 
@@ -147,17 +173,24 @@ export function DispoManager({ token }: { token: string }) {
     setBusy(true);
     setError(null);
     setNotice(null);
+
+    // 1. Calculer les heures finales du jour et les appliquer LOCALEMENT (instantané)
+    const current = proposed[day] ?? new Set<string>();
+    const finalSet = new Set(current);
+    for (const h of hours) {
+      if (enable) finalSet.add(h);
+      else finalSet.delete(h);
+    }
+    setProposed((prev) => ({ ...prev, [day]: finalSet }));
+
+    // 2. UN SEUL appel serveur pour tout le jour (zéro délai)
     try {
-      const current = proposed[day] ?? new Set<string>();
-      for (const h of hours) {
-        const isProposed = current.has(h);
-        if (enable && !isProposed) await dispoToggleHour(token, day, h);
-        if (!enable && isProposed) await dispoToggleHour(token, day, h);
-      }
-      await load();
-      setNotice(enable ? 'Créneaux proposés ✅' : 'Créneaux retirés ✅');
+      const result = await dispoSetHours(token, day, Array.from(finalSet));
+      if (!result.success) setError(result.error || 'Erreur');
+      else setNotice(enable ? 'Créneaux proposés ✅' : 'Créneaux retirés ✅');
     } catch {
       setError('Erreur réseau');
+      await load(true); // resynchroniser en cas d'échec
     } finally {
       setBusy(false);
     }
@@ -171,7 +204,7 @@ export function DispoManager({ token }: { token: string }) {
     if (!result.success) setError(result.error || 'Erreur');
     else setNotice('Journée fermée ✅');
     setBusy(false);
-    await load();
+    await load(true);
   };
 
   const reopenDay = async () => {
@@ -186,7 +219,7 @@ export function DispoManager({ token }: { token: string }) {
           await dispoRemoveUnavailability(token, u.id);
         }
       }
-      await load();
+      await load(true);
       setNotice('Journée rouverte ✅');
     } catch {
       setError('Erreur');
@@ -206,28 +239,20 @@ export function DispoManager({ token }: { token: string }) {
   const weekLabel = (() => {
     const first = new Date(`${days[0]}T00:00:00`);
     const last = new Date(`${days[6]}T00:00:00`);
-    return `${first.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} – ${last.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
+    const fmt = { day: 'numeric' as const, month: 'short' as const, year: 'numeric' as const };
+    return `${first.toLocaleDateString('fr-FR', fmt)} – ${last.toLocaleDateString('fr-FR', fmt)}`;
   })();
 
   return (
-    <div className="min-h-screen paper-texture bg-[#FFFBF5]">
+    <div className="min-h-screen bg-white [&_h1]:font-sans [&_h2]:font-sans [&_h3]:font-sans [&_h4]:font-sans [&_button]:font-sans [&_a]:font-sans [&_p]:font-sans [&_span]:font-sans [&_input]:font-sans">
       <div className="max-w-4xl mx-auto px-3 py-6 space-y-6">
         {/* Header */}
-        <header className="text-center">
-          <h1 className="text-3xl font-black tracking-tighter text-slate-900">
-            Mes <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-cyan-300 to-mint-300">disponibilités</span>
-          </h1>
-          <p className="text-slate-500 font-medium mt-1 text-sm">
+        <header className="mb-6">
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Mes disponibilités</h1>
+          <p className="text-sm text-slate-500 mt-1">
             Touchez une case pour proposer ou retirer une heure. Les cases rouges sont déjà réservées.
           </p>
         </header>
-
-        {error && (
-          <div className="p-3 bg-red-50 border border-red-200 rounded-2xl text-red-600 text-sm font-bold text-center">{error}</div>
-        )}
-        {notice && (
-          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-700 text-sm font-bold text-center">{notice}</div>
-        )}
 
         {/* Navigation semaine */}
         <div className="flex items-center justify-between gap-2">
@@ -263,8 +288,9 @@ export function DispoManager({ token }: { token: string }) {
                     <div className={`text-[10px] font-black uppercase ${isToday ? 'text-training' : 'text-slate-400'}`}>
                       {DAY_LABELS[d.getDay()]}
                     </div>
-                    <div className={`text-base font-black ${isToday ? 'text-training' : 'text-slate-800'}`}>
-                      {d.getDate()}
+                    <div className={`text-sm font-black leading-tight ${isToday ? 'text-training' : 'text-slate-800'}`}>
+                      {d.getDate()}{' '}
+                      <span className="text-[10px] font-bold text-slate-500">{d.toLocaleDateString('fr-FR', { month: 'short', timeZone: 'Europe/Paris' }).replace('.', '')}</span>
                     </div>
                   </div>
                 );
@@ -280,7 +306,7 @@ export function DispoManager({ token }: { token: string }) {
                   const isProposed = proposed[day]?.has(hour) ?? false;
                   const isBooked = booked[day]?.has(hour) ?? false;
                   const isClosed = closedDays.has(day);
-                  const isPending = pending === `${day}-${hour}`;
+                  const isPending = pendingCells.has(`${day}-${hour}`);
 
                   if (isBooked) {
                     return (
@@ -422,11 +448,11 @@ export function DispoManager({ token }: { token: string }) {
         {/* Fiche cliente (tap sur une case réservée) */}
         {selectedReservation && (
           <div
-            className="fixed inset-0 z-50 bg-black/40 flex items-end justify-center"
+            className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center"
             onClick={() => setSelectedReservation(null)}
           >
             <div
-              className="w-full max-w-lg bg-white rounded-t-3xl p-6 shadow-2xl space-y-4 animate-in slide-in-from-bottom-5"
+              className="w-full max-w-lg bg-white rounded-t-3xl md:rounded-3xl p-6 pb-8 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
@@ -447,7 +473,7 @@ export function DispoManager({ token }: { token: string }) {
                     <p className="font-black text-slate-900 text-lg">{selectedReservation.customerName}</p>
                     <p className="text-sm font-bold text-slate-500">
                       {selectedReservation.startAt
-                        ? new Date(selectedReservation.startAt).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) +
+                        ? new Date(selectedReservation.startAt).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }) +
                           ' · ' +
                           new Date(selectedReservation.startAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })
                         : ''}
@@ -461,10 +487,10 @@ export function DispoManager({ token }: { token: string }) {
                     }`}
                   >
                     {selectedReservation.status === 'paye_confirme'
-                      ? 'Payée ✓'
+                      ? 'Payée en ligne ✓'
                       : selectedReservation.paymentMethod === 'stripe'
                         ? 'Paiement en attente'
-                        : 'Sur place'}
+                        : 'À régler sur place'}
                   </span>
                 </div>
 
@@ -483,6 +509,16 @@ export function DispoManager({ token }: { token: string }) {
                       <p className="font-bold text-slate-800">{selectedReservation.customerPhone}</p>
                     </div>
                   </div>
+                  <div className="border-t border-slate-200 pt-2">
+                    <p className="text-[11px] font-black text-slate-400 uppercase">Paiement</p>
+                    <p className={`font-black ${selectedReservation.status === 'paye_confirme' ? 'text-emerald-700' : 'text-amber-700'}`}>
+                      {selectedReservation.status === 'paye_confirme'
+                        ? 'Payée en ligne (CB / PayPal / Klarna)'
+                        : selectedReservation.paymentMethod === 'stripe'
+                          ? 'Paiement en ligne en attente de confirmation'
+                          : 'À encaisser sur place le jour du RDV (espèces ou CB)'}
+                    </p>
+                  </div>
                   {selectedReservation.message && (
                     <div>
                       <p className="text-[11px] font-black text-slate-400 uppercase">Infos santé / besoins</p>
@@ -497,6 +533,53 @@ export function DispoManager({ token }: { token: string }) {
                 >
                   📞 Appeler {selectedReservation.customerName.split(' ')[0]}
                 </a>
+
+                {/* Annulation / remboursement */}
+                <div className="grid grid-cols-1 gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (!window.confirm(`Annuler le rendez-vous de ${selectedReservation.customerName} ? Le créneau sera libéré et un email sera envoyé à la cliente.`)) return;
+                      setBusy(true);
+                      const result = await dispoCancelReservation(token, selectedReservation.id);
+                      setBusy(false);
+                      if (!result.success) {
+                        setError(result.error || 'Erreur lors de l\'annulation');
+                      } else {
+                        setSelectedReservation(null);
+                        setNotice('Rendez-vous annulé ✅');
+                        await load(true);
+                      }
+                    }}
+                    className="min-h-[48px] rounded-2xl bg-white border-2 border-red-200 text-red-500 font-black text-sm hover:bg-red-50 transition-colors disabled:opacity-50"
+                  >
+                    Annuler ce rendez-vous
+                  </button>
+
+                  {selectedReservation.status === 'paye_confirme' && selectedReservation.paymentMethod === 'stripe' && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        if (!window.confirm(`Rembourser ${selectedReservation.totalAmount} € à ${selectedReservation.customerName} ? Le remboursement sera effectué sur son moyen de paiement et le rendez-vous annulé.`)) return;
+                        setBusy(true);
+                        const result = await dispoRefundReservation(token, selectedReservation.id);
+                        setBusy(false);
+                        if (!result.success) {
+                          setError(result.error || 'Erreur lors du remboursement');
+                        } else {
+                          setSelectedReservation(null);
+                          setNotice('Remboursement effectué ✅');
+                          await load(true);
+                        }
+                      }}
+                      className="min-h-[48px] rounded-2xl bg-red-500 text-white font-black text-sm hover:bg-red-600 transition-colors disabled:opacity-50"
+                    >
+                      💸 Rembourser {selectedReservation.totalAmount} €
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
