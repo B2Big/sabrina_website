@@ -60,3 +60,8 @@ WSL chemin.txt
 /public/img/sabrina/massage/*.jpg
 /public/img/sabrina/sport/*.jpeg
 /public/img/sabrina/sport/*.jpg
+
+# --- Artefacts locaux (dev) ---
+/dev.db
+/dev.db-journal
+*.bak
