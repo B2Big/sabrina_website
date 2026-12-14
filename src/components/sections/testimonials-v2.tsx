@@ -29,7 +29,7 @@ const TESTIMONIALS = [
 
 export function TestimonialsV2() {
   return (
-    <section className="py-20 md:py-28 relative overflow-hidden bg-pearl-lav">
+    <section className="py-20 md:py-28 relative overflow-hidden bg-minimal">
       <div className="container relative mx-auto px-4 md:px-8">
         {/* Header */}
         <motion.div
