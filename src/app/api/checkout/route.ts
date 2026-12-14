@@ -260,6 +260,7 @@ export async function POST(req: Request) {
           quantity: items.find(i => i.id === s.id)?.quantity || 1
         })),
         total: (totalAmount / 100).toFixed(2),
+        message: message?.trim() || null,
         requestedDate: finalRequestedDate,
         slot: validatedSlotStart && validatedSlotEnd ? { start: validatedSlotStart, end: validatedSlotEnd } : null,
       });
@@ -317,6 +318,13 @@ export async function POST(req: Request) {
             optional: true
           }
         ],
+
+        // Lier aussi le PaymentIntent à la réservation (utile pour payment_intent.payment_failed)
+        payment_intent_data: {
+          metadata: {
+            reservation_id: reservation.id,
+          },
+        },
 
         // 💾 Lier la session Stripe à notre réservation
         metadata: {

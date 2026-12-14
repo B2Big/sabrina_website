@@ -47,37 +47,84 @@ async function sendEmail(params: Parameters<typeof resend.emails.send>[0]): Prom
 
 export type EmailSlot = { start: Date; end: Date };
 
-/**
- * Formate un créneau ou une date pour l'affichage dans les emails :
- * "lundi 14 septembre 2026" ou "lundi 14 septembre 2026 à 10h00" (heure de Paris).
- */
-function formatSlotInfo(value: string | Date | EmailSlot | null | undefined): string | null {
-  if (!value) return null;
+const APP_URL = (process.env.NEXT_PUBLIC_URL || 'https://www.sab-fit.com').replace(/\/$/, '');
 
-  const start =
-    value instanceof Date ? value : typeof value === 'string' ? new Date(value) : value.start;
+/** URL publique du fichier .ics d'une réservation (bouton « Ajouter à mon agenda »). */
+export function buildIcsUrl(reservationId: string): string {
+  return `${APP_URL}/api/reservations/${encodeURIComponent(reservationId)}/ics`;
+}
 
-  if (isNaN(start.getTime())) return null;
+function formatTimeParis(d: Date): string {
+  return d.toLocaleTimeString('fr-FR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Paris',
+  });
+}
 
-  const datePart = start.toLocaleDateString('fr-FR', {
+function formatDateParis(d: Date): string {
+  return d.toLocaleDateString('fr-FR', {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     timeZone: 'Europe/Paris',
   });
+}
 
-  // Heure affichée uniquement si ce n'est pas un simple jour (minuit UTC)
+/**
+ * Formate un créneau (ou une date) pour les emails :
+ * - date seule : "lundi 14 septembre 2026"
+ * - date + heure : "lundi 14 septembre 2026 à 10h00"
+ * - plage complète : "lundi 14 septembre 2026 de 10h00 à 11h00" (heure de Paris)
+ */
+function formatSlotInfo(value: string | Date | EmailSlot | null | undefined): string | null {
+  if (!value) return null;
+
+  if (value instanceof Date || typeof value === 'string') {
+    const d = value instanceof Date ? value : new Date(value);
+    if (isNaN(d.getTime())) return null;
+    const datePart = formatDateParis(d);
+    const hasTime = d.getUTCHours() !== 0 || d.getUTCMinutes() !== 0;
+    return hasTime ? `${datePart} à ${formatTimeParis(d)}` : datePart;
+  }
+
+  const start = value.start;
+  const end = value.end;
+  if (!(start instanceof Date) || isNaN(start.getTime())) return null;
+
+  const datePart = formatDateParis(start);
   const hasTime = start.getUTCHours() !== 0 || start.getUTCMinutes() !== 0;
   if (!hasTime) return datePart;
 
-  const timePart = start.toLocaleTimeString('fr-FR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Europe/Paris',
-  });
+  if (end instanceof Date && !isNaN(end.getTime()) && end.getTime() > start.getTime()) {
+    return `${datePart} de ${formatTimeParis(start)} à ${formatTimeParis(end)}`;
+  }
+  return `${datePart} à ${formatTimeParis(start)}`;
+}
 
-  return `${datePart} à ${timePart}`;
+/** Bouton « Ajouter à mon agenda » (lien vers le .ics servi par l'app). */
+function agendaButtonHtml(reservationId: string, bg: string): string {
+  return `
+    <div style="margin-top: 12px;">
+      <a href="${buildIcsUrl(reservationId)}"
+         style="display: inline-block; background: ${bg}; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px;">
+        📅 Ajouter à mon agenda
+      </a>
+    </div>
+  `;
+}
+
+/** Bloc rappel des besoins / objectifs saisis par le client (si renseignés). */
+function needsBoxHtml(message?: string | null): string {
+  const safe = message ? escapeHtml(message).trim() : '';
+  if (!safe) return '';
+  return `
+    <div style="background: #f8fafc; border-left: 4px solid #94a3b8; padding: 15px; margin: 20px 0;">
+      <strong style="color: #1e293b;">📝 Vos besoins / objectifs :</strong>
+      <p style="margin: 8px 0 0 0; color: #475569; line-height: 1.6; white-space: pre-wrap;">${safe}</p>
+    </div>
+  `;
 }
 
 // ============================================
@@ -94,6 +141,7 @@ export async function sendConfirmationToCustomerSurPlace({
   reservationId,
   services,
   total,
+  message,
   requestedDate,
   slot,
 }: {
@@ -102,6 +150,7 @@ export async function sendConfirmationToCustomerSurPlace({
   reservationId: string;
   services: Array<{ title: string; price: string; quantity: number }>;
   total: string | number;
+  message?: string | null;
   requestedDate?: string | Date | null;
   slot?: EmailSlot | null;
 }) {
@@ -187,8 +236,11 @@ export async function sendConfirmationToCustomerSurPlace({
             <div style="background: #e0f2fe; border-left: 4px solid #0284c7; padding: 15px; margin: 20px 0;">
               <strong style="color: #0c4a6e;">📅 Votre rendez-vous :</strong>
               <span style="color: #0c4a6e; margin-left: 10px;">${slotInfo}</span>
+              ${slot ? agendaButtonHtml(reservationId, '#0284c7') : ''}
             </div>
             ` : ''}
+
+            ${needsBoxHtml(message)}
 
             <p style="color: #475569; font-size: 15px; line-height: 1.6; margin-top: 25px;">
               <strong>Sabrina</strong> vous contactera sous <strong>24h</strong> pour confirmer votre rendez-vous.
@@ -402,6 +454,7 @@ export async function sendConfirmationToCustomerPaye({
   reservationId,
   services,
   total,
+  message,
   stripeReceiptUrl,
   paidAt,
   slot,
@@ -411,6 +464,7 @@ export async function sendConfirmationToCustomerPaye({
   reservationId: string;
   services: Array<{ title: string; price: string; quantity: number }>;
   total: string | number;
+  message?: string | null;
   stripeReceiptUrl: string | null;
   paidAt: Date;
   slot?: EmailSlot | null;
@@ -484,8 +538,11 @@ export async function sendConfirmationToCustomerPaye({
             <div style="background: #ecfdf5; border-left: 4px solid #10b981; padding: 15px; margin: 20px 0;">
               <strong style="color: #065f46;">📅 Votre rendez-vous :</strong>
               <span style="color: #065f46; margin-left: 10px;">${slotInfo}</span>
+              ${slot ? agendaButtonHtml(reservationId, '#10b981') : ''}
             </div>
             ` : ''}
+
+            ${needsBoxHtml(message)}
 
             <!-- 🧾 REÇU STRIPE -->
             <div style="background: #ecfdf5; border: 2px solid #10b981; padding: 25px; border-radius: 12px; margin: 25px 0; text-align: center;">
@@ -739,6 +796,7 @@ export async function sendConfirmationToCustomerStripePending({
   reservationId,
   services,
   total,
+  message,
   requestedDate,
   slot,
 }: {
@@ -747,6 +805,7 @@ export async function sendConfirmationToCustomerStripePending({
   reservationId: string;
   services: Array<{ title: string; price: string; quantity: number }>;
   total: string | number;
+  message?: string | null;
   requestedDate?: string | Date | null;
   slot?: EmailSlot | null;
 }) {
@@ -832,8 +891,11 @@ export async function sendConfirmationToCustomerStripePending({
             <div style="background: #e0f2fe; border-left: 4px solid #0284c7; padding: 15px; margin: 20px 0;">
               <strong style="color: #0c4a6e;">📅 Rendez-vous :</strong>
               <span style="color: #0c4a6e; margin-left: 10px;">${slotInfo}</span>
+              ${slot ? agendaButtonHtml(reservationId, '#0284c7') : ''}
             </div>
             ` : ''}
+
+            ${needsBoxHtml(message)}
 
             <p style="color: #475569; font-size: 15px; line-height: 1.6; margin-top: 25px;">
               Une fois le paiement confirmé, vous recevrez un <strong>email de confirmation avec votre reçu</strong>.

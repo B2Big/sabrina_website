@@ -211,6 +211,7 @@ export async function createReservationSurPlace(prevState: any, formData: FormDa
         reservationId: reservation.id,
         services: safeItems,
         total: totalAmount,
+        message: cleanMessage,
         requestedDate: finalRequestedDate,
         slot: slotStart && slotEnd ? { start: slotStart, end: slotEnd } : null,
       });

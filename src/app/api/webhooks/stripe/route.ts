@@ -144,14 +144,29 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     return
   }
 
-  // 🔒 VÉRIFICATION DU MONTANT (défense en profondeur)
+  // 🔒 VÉRIFICATION DU MONTANT ET DE LA DEVISE (défense en profondeur)
   const expectedCents = Math.round((reservation.totalAmount || 0) * 100);
   const paidCents = session.amount_total || 0;
-  if (expectedCents > 0 && paidCents > 0 && Math.abs(expectedCents - paidCents) > 1) {
+  const currency = (session.currency || 'eur').toLowerCase();
+
+  if (currency !== 'eur') {
     console.error(
-      `[WEBHOOK] ⚠️ MONTANT INCOHÉRENT réservation=${reservation.id} : DB=${expectedCents}c Stripe=${paidCents}c`
+      `[WEBHOOK] ⚠️ DEVISE INATTENDUE réservation=${reservation.id} : ${currency} (attendu eur) — confirmation refusée`
     );
-    // Le paiement est réel : on confirme quand même, mais l'anomalie est journalisée pour enquête
+    return;
+  }
+
+  if (expectedCents > 0 && paidCents + 1 < expectedCents) {
+    console.error(
+      `[WEBHOOK] ⚠️ SOUS-PAIEMENT réservation=${reservation.id} : attendu=${expectedCents}c payé=${paidCents}c — confirmation refusée (vérifier manuellement dans Stripe)`
+    );
+    return;
+  }
+
+  if (expectedCents > 0 && paidCents > expectedCents + 1) {
+    console.warn(
+      `[WEBHOOK] ℹ️ SUR-PAIEMENT réservation=${reservation.id} : attendu=${expectedCents}c payé=${paidCents}c — confirmation acceptée`
+    );
   }
 
   // 🔒 IDEMPOTENCE ATOMIQUE : un seul passage à paye_confirme possible
@@ -305,6 +320,7 @@ async function sendPaymentConfirmationEmails(
         reservationId: reservation.id,
         services: services,
         total: reservation.totalAmount,
+        message: reservation.message,
         stripeReceiptUrl: receiptUrl,
         paidAt: reservation.paidAt!,
         slot,
@@ -489,30 +505,50 @@ async function handlePaymentFailed(paymentIntent: Stripe.PaymentIntent) {
     errorMessage: paymentIntent.last_payment_error?.message
   })
 
-  // Si une réservation est déjà liée à ce payment intent, l'annuler et libérer le créneau
+  // Retrouver la réservation : soit via la métadonnée du PaymentIntent, soit via stripePaymentId
   try {
-    const reservation = await prisma.reservation.findFirst({
-      where: { stripePaymentId: paymentIntent.id }
+    const reservationIdFromMeta = paymentIntent.metadata?.reservation_id
+    const reservation = reservationIdFromMeta
+      ? await prisma.reservation.findUnique({ where: { id: reservationIdFromMeta } })
+      : await prisma.reservation.findFirst({ where: { stripePaymentId: paymentIntent.id } })
+
+    if (!reservation) {
+      console.log('[WEBHOOK] ℹ️ Aucune réservation liée à ce paiement en échec')
+      return
+    }
+
+    if (reservation.status === 'paye_confirme') {
+      console.log('[WEBHOOK] ℹ️ Réservation déjà payée — rien à annuler')
+      return
+    }
+
+    const updated = await prisma.reservation.updateMany({
+      where: { id: reservation.id, status: { not: 'paye_confirme' } },
+      data: { status: 'annule', holdExpiresAt: null }
     })
 
-    if (reservation && reservation.status !== 'paye_confirme') {
-      await prisma.reservation.updateMany({
-        where: { id: reservation.id, status: { not: 'paye_confirme' } },
-        data: { status: 'annule' }
-      })
+    if (updated.count === 0) return
 
-      try {
-        await sendPaymentFailedToCustomer({
-          customerName: reservation.customerName,
-          customerEmail: reservation.customerEmail,
-          reservationId: reservation.id,
-          slot: reservation.startAt && reservation.endAt
-            ? { start: reservation.startAt, end: reservation.endAt }
-            : null,
-        })
-      } catch (emailError) {
-        console.error('[WEBHOOK] ❌ Erreur email échec client:', emailError)
-      }
+    console.log('[WEBHOOK] ✅ Réservation annulée (échec paiement), créneau libéré')
+
+    // Supprimer l'événement Google Calendar correspondant (no-op si non connecté)
+    try {
+      await deleteGoogleEventForReservation(reservation.googleEventId)
+    } catch (googleError) {
+      console.error('[WEBHOOK] ❌ Erreur suppression événement Google:', googleError)
+    }
+
+    try {
+      await sendPaymentFailedToCustomer({
+        customerName: reservation.customerName,
+        customerEmail: reservation.customerEmail,
+        reservationId: reservation.id,
+        slot: reservation.startAt && reservation.endAt
+          ? { start: reservation.startAt, end: reservation.endAt }
+          : null,
+      })
+    } catch (emailError) {
+      console.error('[WEBHOOK] ❌ Erreur email échec client:', emailError)
     }
   } catch (error) {
     console.error('[WEBHOOK] ❌ Erreur handlePaymentFailed', error)
