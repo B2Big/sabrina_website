@@ -95,14 +95,14 @@ function ContactFormContent() {
 
   return (
     <>
-      {/* Section créneaux / planning — HORS du formulaire, masquée si rien n'est proposé */}
+      {/* Section créneaux — HORS du formulaire, masquée si aucun créneau n'est proposé */}
       {!state.success && (
         <div
           id="slot-date"
           className={showSlotSection ? 'bg-slate-50 border-2 border-slate-100 rounded-2xl p-4 mb-8' : 'hidden'}
         >
           <p className="text-sm font-black text-slate-900 uppercase tracking-wider mb-3">
-            {items.length > 0 ? 'Choisissez votre créneau' : 'Planning & créneaux disponibles'}
+            {items.length > 0 ? 'Choisissez votre créneau' : 'Créneaux disponibles'}
           </p>
           <SlotPicker
             serviceId={items[0]?.id ?? null}

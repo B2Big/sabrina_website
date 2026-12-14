@@ -40,7 +40,6 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusCh
   const [notice, setNotice] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
   const [selected, setSelected] = useState<SelectedSlot | null>(null);
-  const [view, setView] = useState<'grid' | 'planning'>('grid');
 
   // Référence au créneau sélectionné pour libérer son verrou quand il change.
   const selectedRef = useRef<SelectedSlot | null>(null);
@@ -203,13 +202,6 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusCh
         </p>
       )}
 
-      {days.length > 0 && (<>
-      <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-2xl">
-        <button type="button" onClick={() => setView('grid')} className={`min-h-[40px] rounded-xl text-sm font-black transition-colors ${view === 'grid' ? 'bg-white text-slate-900 shadow' : 'text-slate-500'}`}>📅 Créneaux</button>
-        <button type="button" onClick={() => setView('planning')} className={`min-h-[40px] rounded-xl text-sm font-black transition-colors ${view === 'planning' ? 'bg-white text-slate-900 shadow' : 'text-slate-500'}`}>🏋️ Planning des cours</button>
-      </div>
-
-      {view === 'grid' && (<>
       {days.map((day) => (
         <div key={day.date} className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
           <p className="text-sm font-black text-slate-700 mb-2 capitalize">{formatDay(day.date)}</p>
@@ -257,40 +249,6 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusCh
           </div>
         </div>
       ))}
-      </>)}
-
-      {view === 'planning' && (
-        <div className="space-y-3">
-          {days.map((day) => (
-            <div key={day.date} className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
-              <p className="text-sm font-black text-slate-700 mb-2 capitalize">{formatDay(day.date)}</p>
-              <div className="space-y-1.5">
-                {day.slots.map((slot) => {
-                  const isSelected = selected?.start === slot.start;
-                  const badge = slot.label?.trim() || (slot.category === 'Coaching' ? 'Coaching' : slot.category === 'Massages' ? 'Massage' : 'Créneau libre');
-                  const cls = slot.category === 'Coaching' ? 'border-training/40 bg-training/5' : slot.category === 'Massages' ? 'border-care/40 bg-care/5' : 'border-slate-200 bg-white';
-                  return (
-                    <button
-                      key={slot.start}
-                      type="button"
-                      disabled={locking}
-                      onClick={() => handleSlotClick(slot)}
-                      className={`w-full text-left rounded-xl border-2 px-3 py-2 flex items-center justify-between gap-2 ${isSelected ? 'bg-slate-900 text-white border-slate-900' : cls} disabled:opacity-50`}
-                    >
-                      <div className="min-w-0">
-                        <div className="text-sm font-black leading-tight">{formatTime(slot.start)}–{formatTime(slot.end)}</div>
-                        <div className="text-[11px] font-bold leading-tight truncate">{badge}</div>
-                      </div>
-                      <span className="text-[11px] font-bold shrink-0">{slot.remaining > 1 ? `${slot.remaining} places` : '1 place'}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      </>)}
 
       {selected && (
         <div className="flex items-center justify-between gap-3 bg-emerald-50 border-2 border-emerald-200 rounded-xl px-4 py-3">
