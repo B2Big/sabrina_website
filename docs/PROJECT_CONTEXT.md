@@ -1,8 +1,8 @@
 # Contexte du Projet Sabrina Coaching
 
-**Dernière mise à jour** : 2026-12-12
-**Version** : Booking complet + Outil dispo Sabrina
-**Session** : 2026-12-12
+**Dernière mise à jour** : 2026-12-14
+**Version** : Booking complet + Outil dispo Sabrina + Planning de cours collectifs
+**Session** : 2026-12-14 (voir `docs/sessions/2026-12/SESSION_2026-12-14.md`)
 
 ---
 
@@ -308,4 +308,25 @@ Formulaire → Création DB → Session Stripe → Redirection paiement
 
 ---
 
-**Projet stable et prêt pour production** 🚀
+## 11. Mises à jour récentes (13–14/12) — DÉPLOYÉES en prod (`main` @ `54ee4a9`)
+
+- **Planning de cours collectifs coachés** : `AvailabilitySlot` enrichi de `label`, `coach`, `serviceId`, `kind`
+  (« availability » = créneau horaire / « class » = cours). Ajout de cours avec **horaires libres**,
+  coach, places, couleur, **répétition hebdo**, **prestation liée optionnelle** (visible alors seulement
+  pour ce service). `dispoAddClass`.
+- **Onglets** : `/dispo` → Calendrier / Planning des cours ; formulaire cliente → Créneaux / Planning
+  (sélecteur **toujours visible**, mode consultation avant choix de presta).
+- **Fermeture globale** : table `settings` + `lib/settings.ts` + interrupteur « Tout fermer / Réactiver »
+  (masque tout, checkout 403, résa sur place refusée) + **« Tout vider »** (purge créneaux + cours futurs).
+- **Fiabilisation réservation** : libération des verrous (`DELETE /api/slots/lock`), **créneau obligatoire
+  serveur** (onsite + checkout), panier sans cumul quantité (1 presta = 1 séance), fetch différé du
+  sélecteur, **message « fermé »** correct, **annulation d'une résa payée interdite sans remboursement**.
+- **Token magique** : rotation effectuée, nouveau token actif en prod, ancien mort (404).
+- **Non couvert / à faire** : paiement Stripe réel E2E (webhook + emails) à tester manuellement ;
+  pas de monitoring ni de tests automatisés ; bouton « payé sur place » manquant.
+
+---
+
+**Projet déployé et stabilisé.** Livrable pour l'usage (coach solo, faible volume), avec les
+vérifications manuelles listées ci-dessus avant remise (paiement réel, emails, `/dispo` mobile).
+

@@ -4,6 +4,30 @@
 
 ---
 
+## [2026-12-14] — Planning de cours collectifs + fiabilisation booking (prod)
+
+### ✨ Ajouts
+- **Planning de cours collectifs coachés** dans `/dispo` : cours nommés, horaires libres, coach, places,
+  couleur, répétition hebdomadaire, prestation liée optionnelle.
+- **Onglets** côté Sabrina (Calendrier / Planning des cours) et côté cliente (Créneaux / Planning).
+- **Fermeture globale** des réservations (interrupteur « Tout fermer / Réactiver ») + **« Tout vider »**.
+- Table `settings` (clé/valeur) + `lib/settings.ts`.
+
+### 🐛 Corrections
+- Séparation calendrier ↔ planning (champ `kind`) : plus de double affichage.
+- Libération des verrous de créneau orphelins (`DELETE /api/slots/lock`).
+- Créneau **obligatoire** côté serveur (sur place + checkout) ; panier sans cumul de quantité.
+- Message « réservations fermées » correct ; annulation d'une réservation payée interdite sans remboursement.
+- Sélecteur de créneaux en **fetch différé** (IntersectionObserver).
+- Rotation du token magique (ancien token mort).
+
+### 🔒 Sécurité / Perf
+- RLS durcie en prod (tables booking + tokens Google Calendar).
+- PWA : `/api/*` et pages internes exclus du cache ; `/tarifs` en ISR.
+
+---
+
+
 ## [2026-12-12] Outil dispo Sabrina + planning client
 
 ### 🔗 Page magique `/dispo` (Sabrina, sans login)
