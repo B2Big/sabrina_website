@@ -56,8 +56,8 @@ export function MobileNav() {
         <nav className="flex justify-between items-center max-w-md mx-auto">
           {NAV_ITEMS.map((item) => {
             const className = cn(
-              'flex flex-1 flex-col items-center gap-0.5 px-1 py-1.5 rounded-xl transition-colors min-w-0',
-              'text-slate-800 hover:text-slate-900 active:scale-95 drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)]'
+              'nav-glass-item flex flex-1 flex-col items-center gap-0.5 px-1 py-1.5 rounded-xl transition-colors min-w-0',
+              'active:scale-95'
             );
             const content = (
               <>

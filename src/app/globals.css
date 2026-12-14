@@ -459,3 +459,12 @@ img:not([loading]) {
     linear-gradient(112deg, transparent 30%, rgba(255, 255, 255, 0.25) 40%, transparent 50%);
   mix-blend-mode: screen;
 }
+
+/* Items de la barre mobile : lisibles sur fond clair ET sombre (blanc + halo sombre) */
+.nav-glass-item {
+  color: #ffffff;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.7));
+}
+.nav-glass-item svg {
+  color: #ffffff;
+}
