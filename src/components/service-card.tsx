@@ -55,6 +55,7 @@ export function ServiceCard({ service, index, isNew }: ServiceCardProps) {
   // Marketing Badges
   const isPopular = service.popular;
   const isBestValue = service.bestValue;
+  const hasBadge = Boolean(isPopular || isBestValue || isNew);
   const economie = calcEconomie(service.price, service.originalPrice);
 
   // 💳 Klarna 3x — visible si prix >= 35€
@@ -109,6 +110,9 @@ export function ServiceCard({ service, index, isNew }: ServiceCardProps) {
             className="absolute -right-20 -top-20 w-64 h-64 rounded-full blur-[80px] opacity-0 group-hover:opacity-50 transition-opacity duration-500 pointer-events-none"
             style={{ backgroundColor: accentColor }}
         />
+
+        {/* Espace réservé pour les badges en haut (évite le recouvrement) */}
+        {hasBadge && <div className="h-8 shrink-0" aria-hidden="true" />}
 
         {/* Header */}
         <div className="relative z-10 flex justify-between items-start mb-2 md:mb-4 lg:mb-6">
