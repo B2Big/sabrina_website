@@ -36,6 +36,16 @@ export function MobileNav() {
   ];
 
   return (
+    <>
+    {/* Filtre SVG : déformation du contenu derrière la barre (réfraction liquid glass) */}
+    <svg aria-hidden="true" width="0" height="0" style={{ position: 'absolute' }}>
+      <defs>
+        <filter id="liquid-glass-distort" x="-20%" y="-30%" width="140%" height="160%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.012 0.024" numOctaves="1" seed="8" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="28" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>
     <div className="fixed inset-x-0 bottom-0 z-50 md:hidden px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
       <div
         className={cn(
@@ -80,5 +90,6 @@ export function MobileNav() {
         </nav>
       </div>
     </div>
+    </>
   );
 }
