@@ -12,7 +12,7 @@ export function AboutSection() {
   return (
     <section 
       id="about" 
-      className="py-16 bg-minimal relative overflow-hidden border-t border-slate-900/10"
+      className="py-16 bg-minimal relative overflow-hidden rounded-t-[2rem] -mt-8 z-10"
       itemScope 
       itemType="https://schema.org/Person"
     >

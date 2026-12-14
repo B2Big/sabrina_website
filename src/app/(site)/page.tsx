@@ -107,7 +107,7 @@ export default async function Home() {
         <AboutSection />
 
         {/* Services Section - Coaching */}
-        <section id="coaching" className="py-20 relative bg-coaching-dark border-t border-slate-900/10" itemScope itemType="https://schema.org/Service">
+        <section id="coaching" className="py-20 relative bg-coaching-dark rounded-t-[2rem] -mt-8 z-10 overflow-hidden" itemScope itemType="https://schema.org/Service">
           <meta itemProp="serviceType" content="Coaching Sportif" />
           <div className="container relative mx-auto px-4 md:px-8">
             
@@ -152,7 +152,7 @@ export default async function Home() {
         <PhotoMarquee />
 
         {/* Services Section - Massage */}
-        <section id="massage" className="py-20 relative bg-soin-pearl border-t border-slate-900/10" itemScope itemType="https://schema.org/Service">
+        <section id="massage" className="py-20 relative bg-soin-pearl rounded-t-[2rem] -mt-8 z-10 overflow-hidden" itemScope itemType="https://schema.org/Service">
           <meta itemProp="serviceType" content="Massage Bien-être" />
           <div className="container relative mx-auto px-4 md:px-8">
             
@@ -194,7 +194,7 @@ export default async function Home() {
         </section>
 
         {/* SOCIAL PROOF (TestimonialsV2) */}
-        <div className="bg-minimal">
+        <div className="bg-minimal rounded-t-[2rem] -mt-8 relative z-10 overflow-hidden">
           <TestimonialsV2 />
 
           {/* FAQ VISUAL SECTION */}
@@ -202,7 +202,7 @@ export default async function Home() {
         </div>
 
         {/* Contact Section - WITH SCARCITY */}
-        <section id="contact" className="py-24 relative overflow-hidden bg-night border-t border-slate-900/10" itemScope itemType="https://schema.org/ContactPoint">
+        <section id="contact" className="py-24 relative overflow-hidden bg-night rounded-t-[2rem] -mt-8 z-10" itemScope itemType="https://schema.org/ContactPoint">
           <meta itemProp="contactType" content="Réservation Coaching et Massage" />
           <meta itemProp="areaServed" content="Var, Provence-Alpes-Côte d'Azur" />
           <meta itemProp="availableLanguage" content="French" />
