@@ -46,22 +46,22 @@ export function MobileNav() {
         </filter>
       </defs>
     </svg>
-    <div className="fixed inset-x-0 bottom-0 z-50 md:hidden px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+    <div className="fixed inset-x-0 bottom-0 z-50 md:hidden px-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
       <div
         className={cn(
-          'liquid-glass max-w-md mx-auto px-4 py-2 rounded-full transition-all duration-300',
+          'liquid-glass max-w-lg mx-auto px-5 py-1.5 rounded-full transition-all duration-300',
           scrolled && 'is-scrolled'
         )}
       >
         <nav className="flex justify-between items-center max-w-md mx-auto">
           {NAV_ITEMS.map((item) => {
             const className = cn(
-              'flex flex-1 flex-col items-center gap-1 px-1 py-2 rounded-xl transition-colors min-w-0',
+              'flex flex-1 flex-col items-center gap-0.5 px-1 py-1.5 rounded-xl transition-colors min-w-0',
               'text-slate-800 hover:text-slate-900 active:scale-95 drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)]'
             );
             const content = (
               <>
-                <item.icon className="w-6 h-6 shrink-0" />
+                <item.icon className="w-5 h-5 shrink-0" />
                 <span className="text-[10px] font-bold uppercase tracking-tight truncate max-w-full">{item.label}</span>
               </>
             );
