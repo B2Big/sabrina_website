@@ -198,12 +198,12 @@ export default async function Home() {
         <FaqVisual />
 
         {/* Contact Section - WITH SCARCITY */}
-        <section id="contact" className="py-24 relative overflow-hidden" itemScope itemType="https://schema.org/ContactPoint">
+        <section id="contact" className="py-24 relative overflow-hidden bg-night" itemScope itemType="https://schema.org/ContactPoint">
           <meta itemProp="contactType" content="Réservation Coaching et Massage" />
           <meta itemProp="areaServed" content="Var, Provence-Alpes-Côte d'Azur" />
           <meta itemProp="availableLanguage" content="French" />
           <div className="container relative mx-auto px-0 md:px-8">
-            <div className="bg-night rounded-none md:rounded-3xl md:p-16 border-0 md:border border-white/10 shadow-2xl relative overflow-hidden text-white">
+            <div className="bg-white/[0.06] backdrop-blur-md rounded-none md:rounded-3xl md:p-16 border-0 md:border border-white/10 shadow-2xl relative overflow-hidden text-white">
               
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 lg:gap-16 relative z-10">
                 <div className="space-y-10 flex flex-col justify-center px-4 md:px-0 py-8 md:py-0">
