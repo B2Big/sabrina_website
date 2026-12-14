@@ -50,10 +50,9 @@ function HeroCarousel() {
     goTo((idx - 1 + count) % count);
   }, [count, goTo]);
 
-  // Défilement auto léger (scroll natif, sans re-render) — désactivé si mouvement réduit
+  // Défilement auto léger (scroll natif, sans re-render)
   useEffect(() => {
     if (isPaused) return;
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const id = setInterval(nextSlide, SLIDE_INTERVAL);
     return () => clearInterval(id);
   }, [isPaused, nextSlide]);
@@ -61,8 +60,6 @@ function HeroCarousel() {
   return (
     <div
       className="relative aspect-[4/5] rounded-2xl overflow-hidden"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
       onTouchStart={() => setIsPaused(true)}
       onTouchEnd={() => setTimeout(() => setIsPaused(false), 4000)}
     >

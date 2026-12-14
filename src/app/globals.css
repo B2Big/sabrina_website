@@ -267,6 +267,14 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  /* Exception : le marquee photo doit continuer à défiler */
+  .marquee-track {
+    animation-duration: 45s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .marquee-track.marquee-right {
+    animation-duration: 55s !important;
+  }
 }
 
 /* Fond parallaxe pastel — blobs animés en CSS pur (compositeur GPU, zéro JS par frame) */
