@@ -19,6 +19,7 @@ import { CoachingProcess } from "@/components/sections/coaching-process";
 import { MassageAmbiance } from "@/components/sections/massage-ambiance";
 import { TestimonialsV2 } from "@/components/sections/testimonials-v2";
 import { FaqVisual } from "@/components/sections/faq-visual";
+import { MapPin } from "lucide-react";
 
 export default async function Home() {
   const [dbServices, promotions] = await Promise.all([
@@ -217,11 +218,11 @@ export default async function Home() {
 
                   <div className="flex flex-col gap-6">
                      <div className="flex items-center gap-6 p-4 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors border border-white/5 cursor-hover">
-                        <div className="h-12 w-12 rounded-full bg-training flex items-center justify-center font-bold text-xl">
-                          83
+                        <div className="h-12 w-12 rounded-full bg-training flex items-center justify-center">
+                          <MapPin className="w-6 h-6 text-white" />
                         </div>
                         <div>
-                          <h4 className="font-bold text-lg">Zone Var</h4>
+                          <h4 className="font-bold text-lg">Zone Var (83)</h4>
                           <p className="text-slate-400 text-sm">Domicile ou Cabinet</p>
                         </div>
                      </div>
