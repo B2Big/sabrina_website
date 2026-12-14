@@ -246,16 +246,19 @@ export function ServiceCard({ service, index, isNew }: ServiceCardProps) {
                 </div>
              ) : (
           <Button 
-            className={cn(
-              "w-full sketch-button font-black tracking-wide text-white h-9 md:h-14 text-[11px] md:text-base px-2 md:px-4",
-              isPopular && "animate-pulse",
-              isBestValue && ""
-            )} 
-            style={{ backgroundColor: accentColor }} 
+            className="group/btn w-full rounded-lg font-bold tracking-wide text-white h-10 md:h-14 text-[12px] md:text-base px-3 md:px-5 border-0 transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
+            style={{
+              backgroundImage: isCoaching
+                ? 'linear-gradient(135deg, var(--color-training) 0%, var(--color-training-dark) 100%)'
+                : 'linear-gradient(135deg, var(--color-care) 0%, var(--color-care-dark) 100%)',
+              boxShadow: isCoaching
+                ? '0 12px 24px -10px rgba(99,102,241,0.65)'
+                : '0 12px 24px -10px rgba(236,72,153,0.65)',
+            }}
             onClick={() => addToCart(service)}
           >
-             <ShoppingCart className="w-3.5 h-3.5 md:w-5 md:h-5 mr-1 md:mr-2" />
-             <span className="hidden md:inline">AJOUTER AU PANIER</span>
+             <ShoppingCart className="w-4 h-4 md:w-5 md:h-5 mr-1.5 md:mr-2 transition-transform duration-300 group-hover/btn:-translate-y-0.5" />
+             <span className="hidden md:inline uppercase">Ajouter au panier</span>
              <span className="md:hidden">Ajouter</span>
           </Button>
              )}
