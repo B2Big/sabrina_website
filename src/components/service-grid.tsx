@@ -1,0 +1,100 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { Service } from '@/data/content';
+import { ServiceCard } from '@/components/service-card';
+import { cn } from '@/lib/utils';
+
+const SUBCATEGORY_LABELS: Record<string, string> = {
+  'Unité': "À l'unité",
+  'Pack': 'Packs',
+  'Programme': 'Programmes',
+  'Cure': 'Cures',
+  'Collectif': 'Cours collectifs',
+};
+
+// Ordre d'affichage des onglets
+const SUBCATEGORY_ORDER = ['Unité', 'Pack', 'Programme', 'Cure', 'Collectif'];
+
+function labelFor(sub: string): string {
+  return SUBCATEGORY_LABELS[sub] || sub;
+}
+
+type ServiceGridProps = {
+  services: Service[];
+  latestId?: string | null;
+  theme?: 'dark' | 'light';
+};
+
+/**
+ * Grille de prestations avec barre d'onglets par sous-catégorie (subcategory).
+ * Les prestations sans sous-catégorie restent visibles dans « Tout voir ».
+ */
+export function ServiceGrid({ services, latestId, theme = 'light' }: ServiceGridProps) {
+  const [selected, setSelected] = useState<string>('all');
+
+  const present = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of services) {
+      if (s.subcategory) counts.set(s.subcategory, (counts.get(s.subcategory) ?? 0) + 1);
+    }
+    const ordered = [...SUBCATEGORY_ORDER.filter((c) => counts.has(c)), ...[...counts.keys()].filter((c) => !SUBCATEGORY_ORDER.includes(c))];
+    return ordered;
+  }, [services]);
+
+  const visible = useMemo(
+    () => (selected === 'all' ? services : services.filter((s) => s.subcategory === selected)),
+    [services, selected]
+  );
+
+  const isDark = theme === 'dark';
+
+  return (
+    <div>
+      {present.length > 1 && (
+        <div
+          className="flex flex-wrap items-center gap-2 mb-8 md:mb-10"
+          role="tablist"
+          aria-label="Filtrer les prestations par format"
+        >
+          {['all', ...present].map((key) => {
+            const active = selected === key;
+            const label = key === 'all' ? 'Tout voir' : labelFor(key);
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSelected(key)}
+                className={cn(
+                  'px-4 py-2 rounded-full text-xs md:text-sm font-black uppercase tracking-wider transition-colors border-2',
+                  isDark
+                    ? active
+                      ? 'bg-white text-slate-900 border-white shadow-lg'
+                      : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20 hover:text-white'
+                    : active
+                      ? 'bg-slate-900 text-white border-slate-900 shadow-md'
+                      : 'bg-white/70 text-slate-600 border-slate-200 hover:bg-white hover:text-slate-900'
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <article className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-8 lg:gap-10 relative z-10">
+        {visible.map((service, index) => (
+          <ServiceCard
+            key={service.id}
+            service={service}
+            index={index}
+            isNew={service.id === latestId}
+          />
+        ))}
+      </article>
+    </div>
+  );
+}

@@ -42,31 +42,71 @@ export async function POST(req: Request) {
     const { items, customerName, customerEmail, customerPhone, message, newsletter, slotStart, slotEnd, lockId } = checkoutSchema.parse(body);
     console.log('✅ [CHECKOUT] Validation OK -', items.length, 'service(s)');
 
-    // 🔒 Créneau réservé (booking) : validation et vérification de disponibilité
-    let validatedSlotStart: Date | null = null;
-    let validatedSlotEnd: Date | null = null;
+    // 🔒 SÉCURITÉ : Récupérer les services (prix, mode de réservation, durée) depuis la base
+    const serviceIds = items.map(item => item.id);
+    console.log('🔍 [CHECKOUT] Recherche services DB:', serviceIds);
 
-    // 🔒 Créneau OBLIGATOIRE pour tout paiement (réservation datée)
-    if (!slotStart || !slotEnd) {
+    const servicesFromDb = await prisma.service.findMany({
+      where: {
+        id: { in: serviceIds }
+      },
+      select: {
+        id: true,
+        title: true,
+        category: true,
+        price: true,
+        description: true,
+        bookingMode: true,
+        durationMinutes: true
+      }
+    });
+
+    console.log('📊 [CHECKOUT] Services trouvés:', servicesFromDb.length, '/', items.length);
+
+    // Vérifier que tous les services existent
+    if (servicesFromDb.length !== items.length) {
+      console.error('❌ [CHECKOUT] Services manquants!');
       return NextResponse.json(
-        { error: 'Veuillez choisir un créneau pour réserver.' },
+        { error: 'Certains services n\'existent pas' },
+        { status: 404 }
+      );
+    }
+
+    // Le créneau est requis sauf si TOUTES les prestations sont "sans créneau"
+    const requiresSlot = servicesFromDb.some(s => s.bookingMode !== 'none');
+
+    // Paiement en ligne interdit pour les prestations "sur place uniquement"
+    if (servicesFromDb.some(s => s.bookingMode === 'slot_onsite')) {
+      return NextResponse.json(
+        { error: 'Cette prestation se règle uniquement sur place. Choisissez « Réserver uniquement ».' },
         { status: 400 }
       );
     }
 
-    validatedSlotStart = new Date(slotStart);
-    validatedSlotEnd = new Date(slotEnd);
+    // 🔒 Créneau réservé (booking) : validation et vérification de disponibilité
+    let validatedSlotStart: Date | null = null;
+    let validatedSlotEnd: Date | null = null;
 
-    if (isNaN(validatedSlotStart.getTime()) || isNaN(validatedSlotEnd.getTime())) {
-      return NextResponse.json({ error: 'Créneau invalide' }, { status: 400 });
-    }
+    if (requiresSlot || slotStart || slotEnd) {
+      if (!slotStart || !slotEnd) {
+        return NextResponse.json(
+          { error: 'Veuillez choisir un créneau pour réserver.' },
+          { status: 400 }
+        );
+      }
 
-    if (validatedSlotEnd.getTime() <= validatedSlotStart.getTime()) {
-      return NextResponse.json({ error: 'Créneau invalide' }, { status: 400 });
-    }
+      validatedSlotStart = new Date(slotStart);
+      validatedSlotEnd = new Date(slotEnd);
 
-    // Le créneau est-il encore réservable ? (proposé + capacité, hors notre verrou)
-    {
+      if (isNaN(validatedSlotStart.getTime()) || isNaN(validatedSlotEnd.getTime())) {
+        return NextResponse.json({ error: 'Créneau invalide' }, { status: 400 });
+      }
+
+      if (validatedSlotEnd.getTime() <= validatedSlotStart.getTime()) {
+        return NextResponse.json({ error: 'Créneau invalide' }, { status: 400 });
+      }
+
+      // Le créneau est-il encore réservable ? (proposé + capacité, hors notre verrou)
       const check = await checkSlotBookable(validatedSlotStart, validatedSlotEnd, lockId);
       if (!check.ok) {
         return NextResponse.json(
@@ -100,34 +140,6 @@ export async function POST(req: Request) {
 
     // Date utilisée pour les emails : le créneau choisi prime sur la date simple
     const finalRequestedDate = validatedSlotStart ?? validatedServiceDate;
-
-    // 🔒 SÉCURITÉ : Récupérer les prix RÉELS depuis la base de données
-    const serviceIds = items.map(item => item.id);
-    console.log('🔍 [CHECKOUT] Recherche services DB:', serviceIds);
-
-    const servicesFromDb = await prisma.service.findMany({
-      where: {
-        id: { in: serviceIds }
-      },
-      select: {
-        id: true,
-        title: true,
-        category: true,
-        price: true,
-        description: true
-      }
-    });
-
-    console.log('📊 [CHECKOUT] Services trouvés:', servicesFromDb.length, '/', items.length);
-
-    // Vérifier que tous les services existent
-    if (servicesFromDb.length !== items.length) {
-      console.error('❌ [CHECKOUT] Services manquants!');
-      return NextResponse.json(
-        { error: 'Certains services n\'existent pas' },
-        { status: 404 }
-      );
-    }
 
     // 🔒 Prix cohérents avec l'affichage : charger les promos actives et appliquer les mêmes remises
     const activePromotions = await getActivePromotions();

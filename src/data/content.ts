@@ -15,6 +15,10 @@ export type Service = {
   category: typeof CATEGORIES[number];
   title: string;
   duration?: string;
+  durationMinutes?: number;
+  subcategory?: string | null;
+  sessionsIncluded?: number;
+  bookingMode?: string;
   price: string;
   originalPrice?: string; // Prix barré (ex: 49€)
   description: string;

@@ -1,5 +1,5 @@
 import { Hero } from "@/components/hero";
-import { ServiceCard } from "@/components/service-card";
+import { ServiceGrid } from "@/components/service-grid";
 import { ContactForm } from "@/components/contact-form";
 import { Marquee } from "@/components/ui/marquee";
 import { ParallaxBackground } from "@/components/parallax-background";
@@ -140,11 +140,7 @@ export default async function Home() {
             {/* COACHING PROCESS */}
             <CoachingProcess />
 
-            <article className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-8 lg:gap-10 relative z-10">
-              {coachingServices.map((service, index) => (
-                <ServiceCard key={service.id} service={service} index={index} isNew={service.id === latestCoachingId} />
-              ))}
-            </article>
+            <ServiceGrid services={coachingServices} latestId={latestCoachingId} theme="dark" />
           </div>
         </section>
 
@@ -185,11 +181,7 @@ export default async function Home() {
             {/* MASSAGE AMBIANCE */}
             <MassageAmbiance />
 
-            <article className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-8 lg:gap-10 relative z-10">
-              {massageServices.map((service, index) => (
-                <ServiceCard key={service.id} service={service} index={index} isNew={service.id === latestSoinId} />
-              ))}
-            </article>
+            <ServiceGrid services={massageServices} latestId={latestSoinId} theme="light" />
           </div>
         </section>
 

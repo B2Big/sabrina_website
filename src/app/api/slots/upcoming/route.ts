@@ -49,7 +49,7 @@ export async function GET(req: Request) {
       select: { startAt: true, endAt: true, category: true, capacity: true, label: true, serviceId: true },
     });
 
-    const matching = service
+    let matching = service
       ? allProposed.filter((s) => {
           // Créneau attaché à un service précis : visible uniquement pour ce service
           if (s.serviceId) return s.serviceId === serviceId;
@@ -59,6 +59,15 @@ export async function GET(req: Request) {
           return true;
         })
       : allProposed; // consultation : toutes les propositions
+
+    // Durée : privilégier les créneaux assez longs pour la prestation choisie.
+    // Si Sabrina n'a proposé que des créneaux plus courts, on les garde tous
+    // (compatibilité avec l'existant : le créneau proposé fait foi).
+    if (service && service.durationMinutes > 0) {
+      const minMs = service.durationMinutes * 60000;
+      const adequate = matching.filter((s) => s.endAt.getTime() - s.startAt.getTime() >= minMs);
+      if (adequate.length > 0) matching = adequate;
+    }
 
     // Réservations actives sur la fenêtre (pour la capacité)
     const bookings = await prisma.reservation.findMany({

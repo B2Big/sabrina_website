@@ -82,34 +82,88 @@ export async function createReservationSurPlace(prevState: any, formData: FormDa
   const { name, email, phone, message, cart, serviceDate } = result.data;
   const cleanMessage = message?.trim() || null;
 
+  // Parser le panier
+  let cartItems: Array<{ id?: string; title: string; price: string; quantity: number }> = [];
+  let total = "0";
+
+  if (cart) {
+    try {
+      const parsedCart = JSON.parse(cart);
+      cartItems = parsedCart.items || [];
+      total = parsedCart.total || "0";
+    } catch (e) {
+      console.error("❌ Erreur parsing cart:", e);
+      return { success: false, message: "Erreur lors de la lecture du panier." };
+    }
+  }
+
+  if (cartItems.length === 0) {
+    console.error("❌ [SUR PLACE] Panier vide");
+    return {
+      success: false,
+      errors: { cart: ['Veuillez ajouter au moins un service au panier'] },
+      message: "Veuillez ajouter au moins un service au panier."
+    };
+  }
+
+  // 🔒 SÉCURITÉ : relire les prix et modes de réservation en base
+  const serviceIds = cartItems.map((i) => i.id).filter((id): id is string => Boolean(id));
+  const servicesFromDb = serviceIds.length > 0
+    ? await prisma.service.findMany({
+        where: { id: { in: serviceIds } },
+        select: { id: true, title: true, price: true, bookingMode: true }
+      })
+    : [];
+  const servicesMap = new Map(servicesFromDb.map((s) => [s.id, s]));
+
+  const safeItems = cartItems.map((item) => {
+    const dbService = item.id ? servicesMap.get(item.id) : undefined;
+    return {
+      title: dbService?.title ?? item.title,
+      price: dbService ? dbService.price : item.price,
+      quantity: item.quantity,
+    };
+  });
+
+  // Calculer le total numérique à partir des prix serveur
+  const totalAmount = safeItems.reduce((sum, item) => {
+    return sum + ((parseFloat(item.price.replace(/[^0-9.]/g, '')) || 0) * item.quantity);
+  }, 0);
+
+  console.log("📦 Services:", safeItems.map(i => `${i.quantity}x ${i.title}`).join(', '));
+  console.log("💰 Total:", totalAmount, "€");
+
+  // Créneau requis sauf si toutes les prestations sont "sans créneau"
+  const requiresSlot = servicesFromDb.length === 0 || servicesFromDb.some((s) => s.bookingMode !== 'none');
+
   // Créneau réservé (booking) : parsing + vérification de disponibilité
   let slotStart: Date | null = null;
   let slotEnd: Date | null = null;
   const lockId = typeof rawData.lockId === 'string' && rawData.lockId.trim() ? rawData.lockId.trim() : null;
 
-  // Créneau OBLIGATOIRE : toute réservation doit avoir une date/heure.
   const startStr = typeof rawData.slotStart === 'string' ? rawData.slotStart.trim() : '';
   const endStr = typeof rawData.slotEnd === 'string' ? rawData.slotEnd.trim() : '';
-  if (!startStr || !endStr) {
-    return {
-      success: false,
-      message: "Veuillez choisir un créneau pour réserver.",
-      errors: undefined,
-    };
-  }
 
-  slotStart = new Date(startStr);
-  slotEnd = new Date(endStr);
+  if (requiresSlot || startStr || endStr) {
+    if (!startStr || !endStr) {
+      return {
+        success: false,
+        message: "Veuillez choisir un créneau pour réserver.",
+        errors: undefined,
+      };
+    }
 
-  if (isNaN(slotStart.getTime()) || isNaN(slotEnd.getTime()) || slotEnd.getTime() <= slotStart.getTime()) {
-    return {
-      success: false,
-      message: "Le créneau sélectionné est invalide. Veuillez en choisir un autre."
-    };
-  }
+    slotStart = new Date(startStr);
+    slotEnd = new Date(endStr);
 
-  // Le créneau est-il réservable ? (proposé + capacité, hors notre verrou)
-  {
+    if (isNaN(slotStart.getTime()) || isNaN(slotEnd.getTime()) || slotEnd.getTime() <= slotStart.getTime()) {
+      return {
+        success: false,
+        message: "Le créneau sélectionné est invalide. Veuillez en choisir un autre."
+      };
+    }
+
+    // Le créneau est-il réservable ? (proposé + capacité, hors notre verrou)
     const check = await checkSlotBookable(slotStart, slotEnd, lockId ?? undefined);
     if (!check.ok) {
       return {
@@ -120,54 +174,6 @@ export async function createReservationSurPlace(prevState: any, formData: FormDa
   }
 
   try {
-    // Parser le panier
-    let cartItems: Array<{ id?: string; title: string; price: string; quantity: number }> = [];
-    let total = "0";
-
-    if (cart) {
-      try {
-        const parsedCart = JSON.parse(cart);
-        cartItems = parsedCart.items || [];
-        total = parsedCart.total || "0";
-      } catch (e) {
-        console.error("❌ Erreur parsing cart:", e);
-        return { success: false, message: "Erreur lors de la lecture du panier." };
-      }
-    }
-
-    if (cartItems.length === 0) {
-      console.error("❌ [SUR PLACE] Panier vide");
-      return { 
-        success: false, 
-        errors: { cart: ['Veuillez ajouter au moins un service au panier'] },
-        message: "Veuillez ajouter au moins un service au panier."
-      };
-    }
-
-    // 🔒 SÉCURITÉ : relire les prix en base (ne jamais faire confiance au panier client)
-    const serviceIds = cartItems.map((i) => i.id).filter((id): id is string => Boolean(id));
-    const servicesFromDb = serviceIds.length > 0
-      ? await prisma.service.findMany({ where: { id: { in: serviceIds } }, select: { id: true, title: true, price: true } })
-      : [];
-    const servicesMap = new Map(servicesFromDb.map((s) => [s.id, s]));
-
-    const safeItems = cartItems.map((item) => {
-      const dbService = item.id ? servicesMap.get(item.id) : undefined;
-      return {
-        title: dbService?.title ?? item.title,
-        price: dbService ? dbService.price : item.price,
-        quantity: item.quantity,
-      };
-    });
-
-    // Calculer le total numérique à partir des prix serveur
-    const totalAmount = safeItems.reduce((sum, item) => {
-      return sum + ((parseFloat(item.price.replace(/[^0-9.]/g, '')) || 0) * item.quantity);
-    }, 0);
-
-    console.log("📦 Services:", safeItems.map(i => `${i.quantity}x ${i.title}`).join(', '));
-    console.log("💰 Total:", totalAmount, "€");
-
     // Date utilisée pour les emails : le créneau choisi prime sur la date simple
     const finalRequestedDate = slotStart ?? (serviceDate ? new Date(serviceDate) : null);
 

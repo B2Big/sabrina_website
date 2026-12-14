@@ -255,7 +255,7 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusCh
           <div className="flex items-center gap-2 text-emerald-800">
             <Check className="w-5 h-5 shrink-0" />
             <div className="text-sm font-bold leading-tight">
-              Créneau choisi : {new Date(selected.date + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à {formatTime(selected.start)}
+              Créneau choisi : {new Date(selected.date + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} de {formatTime(selected.start)} à {formatTime(selected.end)}
             </div>
           </div>
           <button

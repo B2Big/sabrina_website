@@ -26,7 +26,6 @@ function ContactFormContent() {
   const [paymentMode, setPaymentMode] = useState<'onsite' | 'online'>('onsite');
   const [bookingClosed, setBookingClosed] = useState(false);
   const [slotStatus, setSlotStatus] = useState<'loading' | 'ok' | 'empty' | 'closed'>('loading');
-  const showSlotSection = slotStatus === 'ok' || slotStatus === 'closed';
   const [messageText, setMessageText] = useState('');
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
 
@@ -41,6 +40,10 @@ function ContactFormContent() {
   const hasCareServices = items.some((i) => i.category !== 'Coaching');
   // Panier mixte Coaching + Massage : un seul créneau (celui de la 1ère prestation)
   const hasMixedCart = hasCareServices && items.some((i) => i.category === 'Coaching');
+  // Mode de réservation (bookingMode) des prestations du panier
+  const requiresSlot = items.length === 0 || items.some((i) => (i.bookingMode ?? 'slot') !== 'none');
+  const onsiteOnly = items.some((i) => i.bookingMode === 'slot_onsite');
+  const showSlotSection = (slotStatus === 'ok' || slotStatus === 'closed') && requiresSlot;
 
   // Intercepte une action de validation : vérifie le créneau (obligatoire), puis
   // la fenêtre "femmes uniquement" si le panier contient des soins.
@@ -49,7 +52,7 @@ function ContactFormContent() {
       setCheckoutError('Les réservations sont temporairement fermées. Merci de revenir bientôt.');
       return;
     }
-    if (items.length > 0 && !selectedSlot) {
+    if (items.length > 0 && requiresSlot && !selectedSlot) {
       setCheckoutError('Veuillez choisir un créneau avant de réserver.');
       document.getElementById('creneaux')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
@@ -72,6 +75,11 @@ function ContactFormContent() {
   useEffect(() => {
     if (items.length === 0) setPaymentMode('onsite');
   }, [items.length]);
+
+  // Prestation payable sur place uniquement → forcer le mode "réserver uniquement"
+  useEffect(() => {
+    if (onsiteOnly) setPaymentMode('onsite');
+  }, [onsiteOnly]);
 
   // Si on arrive via un lien /#creneaux, on scrolle la section une fois affichée
   useEffect(() => {
@@ -304,7 +312,7 @@ function ContactFormContent() {
 
             <div className="space-y-2">
               <label htmlFor="message" className="text-sm font-bold text-slate-900 uppercase tracking-wider ml-1">
-                Informations santé / besoins{' '}
+                Besoins spécifiques / santé / objectifs{' '}
                 <span className="text-slate-400 normal-case font-medium">(optionnel)</span>
               </label>
               <textarea
@@ -314,7 +322,7 @@ function ContactFormContent() {
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
                 className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 py-4 text-slate-900 text-base font-medium placeholder:text-slate-300 focus:outline-none focus:border-slate-300 focus:bg-white transition-all resize-none shadow-sm"
-                placeholder="Allergies, blessures, objectifs particuliers, contraintes de santé..."
+                placeholder="Besoins particuliers, zones sensibles, objectifs, contraintes de santé..."
               />
             </div>
           </div>
@@ -403,19 +411,29 @@ function ContactFormContent() {
                 <CalendarCheck className="w-4 h-4" />
                 Réserver uniquement
               </button>
-              <button
-                type="button"
-                onClick={() => setPaymentMode('online')}
-                className={cn(
-                  "flex-1 py-3 px-2 md:px-4 rounded-xl text-xs md:text-sm font-black transition-all flex items-center justify-center gap-2",
-                  paymentMode === 'online'
-                    ? "bg-slate-900 text-white shadow-lg"
-                    : "text-slate-500 hover:bg-slate-100"
-                )}
-              >
-                <CreditCard className="w-4 h-4" />
-                Réserver et payer
-              </button>
+              {!onsiteOnly && (
+                <button
+                  type="button"
+                  onClick={() => setPaymentMode('online')}
+                  className={cn(
+                    "flex-1 py-3 px-2 md:px-4 rounded-xl text-xs md:text-sm font-black transition-all flex items-center justify-center gap-2",
+                    paymentMode === 'online'
+                      ? "bg-slate-900 text-white shadow-lg"
+                      : "text-slate-500 hover:bg-slate-100"
+                  )}
+                >
+                  <CreditCard className="w-4 h-4" />
+                  Réserver et payer
+                </button>
+              )}
+            </div>
+          )}
+
+          {onsiteOnly && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
+              <p className="text-xs text-emerald-800 font-bold">
+                💶 Cette prestation se règle sur place, en main propre — réservation uniquement.
+              </p>
             </div>
           )}
 
