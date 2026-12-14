@@ -246,11 +246,14 @@ export function ServiceCard({ service, index, isNew }: ServiceCardProps) {
                 </div>
              ) : (
           <Button 
-            className="liquid-glass group/btn w-full rounded-lg font-bold tracking-[0.24em] md:tracking-[0.28em] text-white h-10 md:h-14 text-[12px] md:text-base px-3 md:px-5 transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
+            className="group/btn w-full rounded-lg font-bold tracking-[0.24em] md:tracking-[0.28em] text-white h-10 md:h-14 text-[12px] md:text-base px-3 md:px-5 border-0 transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
             style={{
               backgroundImage: isCoaching
-                ? 'linear-gradient(135deg, rgba(129,140,248,0.70) 0%, rgba(99,102,241,0.90) 100%)'
-                : 'linear-gradient(135deg, rgba(244,114,182,0.70) 0%, rgba(236,72,153,0.90) 100%)',
+                ? 'linear-gradient(135deg, var(--color-training) 0%, var(--color-training-dark) 100%)'
+                : 'linear-gradient(135deg, var(--color-care) 0%, var(--color-care-dark) 100%)',
+              boxShadow: isCoaching
+                ? '0 12px 24px -10px rgba(99,102,241,0.65)'
+                : '0 12px 24px -10px rgba(236,72,153,0.65)',
             }}
             onClick={() => addToCart(service)}
           >
