@@ -51,6 +51,14 @@ export default async function Home() {
       }) as Service[];
   }
 
+  // Dernière prestation ajoutée par catégorie (badge « Nouveauté »)
+  const newestId = (arr: typeof dbServices) =>
+    arr.slice().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0]?.id;
+  const latestCoachingId = newestId(dbServices.filter((s) => s.category === "Coaching"));
+  const latestSoinId = newestId(
+    dbServices.filter((s) => s.category === "Massages" || s.category === "Cures")
+  );
+
   const coachingServices = services
     .filter((s) => s.category === "Coaching")
     .sort((a, b) => parsePriceToNumber(a.price) - parsePriceToNumber(b.price));
@@ -131,7 +139,7 @@ export default async function Home() {
 
             <article className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-8 lg:gap-10 relative z-10">
               {coachingServices.map((service, index) => (
-                <ServiceCard key={service.id} service={service} index={index} />
+                <ServiceCard key={service.id} service={service} index={index} isNew={service.id === latestCoachingId} />
               ))}
             </article>
           </div>
@@ -176,7 +184,7 @@ export default async function Home() {
 
             <article className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-8 lg:gap-10 relative z-10">
               {massageServices.map((service, index) => (
-                <ServiceCard key={service.id} service={service} index={index} />
+                <ServiceCard key={service.id} service={service} index={index} isNew={service.id === latestSoinId} />
               ))}
             </article>
           </div>

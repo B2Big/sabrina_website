@@ -13,6 +13,7 @@ import Link from 'next/link';
 interface ServiceCardProps {
   service: Service;
   index: number;
+  isNew?: boolean;
 }
 
 // 🔥 Calcule l'économie en euros entre originalPrice et price
@@ -23,7 +24,7 @@ function calcEconomie(price: string, originalPrice?: string): number | null {
   return o > p ? o - p : null;
 }
 
-export function ServiceCard({ service, index }: ServiceCardProps) {
+export function ServiceCard({ service, index, isNew }: ServiceCardProps) {
   const isCoaching = service.category === 'Coaching';
   const { items, addToCart, removeFromCart } = useCart();
   const cartItem = items.find(i => i.id === service.id);
@@ -84,6 +85,12 @@ export function ServiceCard({ service, index }: ServiceCardProps) {
       >
 
         {/* MARKETING BADGES — PLUS AGRESSIFS */}
+        {isNew && (
+          <div className="absolute top-0 left-0 bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[11px] font-black uppercase tracking-widest px-5 py-2.5 rounded-br-2xl flex items-center gap-1.5 z-20 shadow-lg">
+            <Sparkles className="w-3.5 h-3.5" />
+            Nouveauté
+          </div>
+        )}
         {isPopular && (
           <div className="absolute top-0 right-0 bg-gradient-to-r from-indigo-400 to-purple-400 text-white text-[11px] font-black uppercase tracking-widest px-5 py-2.5 rounded-bl-2xl flex items-center gap-1.5 z-20 shadow-lg">
             <Star className="w-3.5 h-3.5 text-yellow-200 fill-yellow-200 animate-pulse" />
