@@ -27,12 +27,12 @@ export function MobileNav() {
               key={item.label}
               href={item.href}
               className={cn(
-                "flex flex-col items-center gap-1 px-1.5 py-2 rounded-xl transition-colors",
+                "flex flex-1 flex-col items-center gap-1 px-1 py-2 rounded-xl transition-colors min-w-0",
                 "text-slate-400 hover:text-slate-900 active:scale-95"
               )}
             >
-              <item.icon className="w-6 h-6" />
-              <span className="text-[9px] font-bold uppercase tracking-tight">{item.label}</span>
+              <item.icon className="w-6 h-6 shrink-0" />
+              <span className="text-[9px] font-bold uppercase tracking-tight truncate max-w-full">{item.label}</span>
             </Link>
           ))}
         </nav>
