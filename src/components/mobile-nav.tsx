@@ -47,7 +47,7 @@ export function MobileNav() {
           {NAV_ITEMS.map((item) => {
             const className = cn(
               'flex flex-1 flex-col items-center gap-1 px-1 py-2 rounded-xl transition-colors min-w-0',
-              'text-slate-700 hover:text-slate-900 active:scale-95'
+              'text-slate-800 hover:text-slate-900 active:scale-95 drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)]'
             );
             const content = (
               <>
