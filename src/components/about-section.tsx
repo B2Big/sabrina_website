@@ -12,7 +12,7 @@ export function AboutSection() {
   return (
     <section 
       id="about" 
-      className="py-16 bg-pearl-rose relative overflow-hidden"
+      className="py-16 bg-minimal relative overflow-hidden"
       itemScope 
       itemType="https://schema.org/Person"
     >
@@ -27,7 +27,7 @@ export function AboutSection() {
       <div className="container mx-auto px-4 md:px-8">
         {/* Header Badge */}
         <div className="flex justify-center mb-6">
-          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-training/10 text-training font-bold text-xs uppercase tracking-widest">
+          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-100 text-slate-700 font-bold text-xs uppercase tracking-widest">
             <User className="w-4 h-4" />
             Votre Coach dans le Var
           </span>
@@ -74,7 +74,7 @@ export function AboutSection() {
               <motion.div
                 animate={{ rotate: isOpen ? 180 : 0 }}
                 transition={{ duration: 0.3, ease: 'easeInOut' }}
-                className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-300 via-purple-300 to-rose-300 flex items-center justify-center shadow-lg flex-shrink-0"
+                className="w-12 h-12 rounded-full bg-slate-900 flex items-center justify-center shadow-lg flex-shrink-0"
               >
                 <ChevronDown className="w-6 h-6 text-white" />
               </motion.div>
@@ -120,8 +120,8 @@ export function AboutSection() {
                           {/* Certification Badge */}
                           <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-sm rounded-xl p-3 shadow-lg">
                             <div className="flex items-center gap-2">
-                              <div className="p-1.5 bg-training/10 rounded-lg">
-                                <Award className="w-5 h-5 text-training" />
+                              <div className="p-1.5 bg-slate-100 rounded-lg">
+                                <Award className="w-5 h-5 text-slate-900" />
                               </div>
                               <div>
                                 <p className="font-bold text-slate-900 text-sm">Coach Certifiée</p>
@@ -133,12 +133,12 @@ export function AboutSection() {
 
                         {/* Quick Stats Grid */}
                         <div className="grid grid-cols-2 gap-3">
-                          <div className="bg-gradient-to-br from-indigo-100 to-indigo-50 rounded-xl p-4 text-center">
-                            <p className="text-3xl font-black text-indigo-400">15</p>
+                          <div className="bg-slate-100 rounded-xl p-4 text-center">
+                            <p className="text-3xl font-black text-slate-900">15</p>
                             <p className="text-xs text-slate-600 uppercase tracking-wide">ans d&apos;expérience</p>
                           </div>
-                          <div className="bg-gradient-to-br from-rose-100 to-rose-50 rounded-xl p-4 text-center">
-                            <p className="text-3xl font-black text-rose-400">200+</p>
+                          <div className="bg-slate-100 rounded-xl p-4 text-center">
+                            <p className="text-3xl font-black text-slate-900">200+</p>
                             <p className="text-xs text-slate-600 uppercase tracking-wide">Clients accompagnés</p>
                           </div>
                         </div>
@@ -146,19 +146,19 @@ export function AboutSection() {
                         {/* E-E-A-T Signals */}
                         <div className="grid grid-cols-2 gap-2">
                           <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
-                            <CheckCircle className="w-4 h-4 text-training flex-shrink-0" />
+                            <CheckCircle className="w-4 h-4 text-slate-700 flex-shrink-0" />
                             <span className="text-xs font-medium text-slate-700">Coach diplômée d&apos;État</span>
                           </div>
                           <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
-                            <Star className="w-4 h-4 text-care flex-shrink-0" />
+                            <Star className="w-4 h-4 text-slate-700 flex-shrink-0" />
                             <span className="text-xs font-medium text-slate-700">Accompagnement sur-mesure</span>
                           </div>
                           <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
-                            <MapPin className="w-4 h-4 text-training flex-shrink-0" />
+                            <MapPin className="w-4 h-4 text-slate-700 flex-shrink-0" />
                             <span className="text-xs font-medium text-slate-700">Hyères, Toulon, La Seyne</span>
                           </div>
                           <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
-                            <Clock className="w-4 h-4 text-care flex-shrink-0" />
+                            <Clock className="w-4 h-4 text-slate-700 flex-shrink-0" />
                             <span className="text-xs font-medium text-slate-700">Lun-Sam, 8h-20h</span>
                           </div>
                         </div>
@@ -190,10 +190,10 @@ export function AboutSection() {
 
                         {/* Trust Badges */}
                         <div className="flex flex-wrap gap-2">
-                          <span className="px-3 py-1.5 bg-training/10 text-training text-xs font-bold rounded-full">
+                          <span className="px-3 py-1.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-full">
                             Diplôme d&apos;État
                           </span>
-                          <span className="px-3 py-1.5 bg-care/10 text-care text-xs font-bold rounded-full">
+                          <span className="px-3 py-1.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-full">
                             Certifiée Massage
                           </span>
                           <span className="px-3 py-1.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-full">
@@ -207,7 +207,7 @@ export function AboutSection() {
                         {/* Diplomas Accordion */}
                         <div className="bg-slate-50 rounded-xl p-4 space-y-3">
                           <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide flex items-center gap-2">
-                            <Award className="w-4 h-4 text-training" />
+                            <Award className="w-4 h-4 text-slate-700" />
                             Diplômes & Certifications
                           </h4>
                           
@@ -221,7 +221,7 @@ export function AboutSection() {
                               { title: 'Réflexologie plantaire', desc: 'Certification bien-être', color: 'care' },
                             ].map((item, index) => (
                               <div key={index} className="flex items-start gap-2">
-                                <div className={`w-1.5 h-1.5 rounded-full bg-${item.color} mt-1.5 flex-shrink-0`} />
+                                <div className={`w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 flex-shrink-0`} />
                                 <div>
                                   <p className="font-bold text-slate-900 text-xs">{item.title}</p>
                                   <p className="text-[10px] text-slate-500">{item.desc}</p>
