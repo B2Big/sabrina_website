@@ -53,10 +53,8 @@ export function MobileNav() {
     >
       <div
         className={cn(
-          'max-w-md mx-auto px-4 py-2 rounded-full border transition-all duration-300',
-          scrolled
-            ? 'bg-white/50 backdrop-blur-2xl border-white/50 shadow-[0_10px_30px_rgba(15,23,42,0.18)]'
-            : 'bg-white/30 backdrop-blur-xl border-white/40 shadow-[0_8px_24px_rgba(15,23,42,0.10)]'
+          'liquid-glass max-w-md mx-auto px-4 py-2 rounded-full transition-all duration-300',
+          scrolled && 'is-scrolled'
         )}
       >
         <nav className="flex justify-between items-center max-w-md mx-auto">
