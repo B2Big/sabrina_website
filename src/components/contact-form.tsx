@@ -39,6 +39,8 @@ function ContactFormContent() {
 
   // Le panier contient-il un soin (massage/cure) ?
   const hasCareServices = items.some((i) => i.category !== 'Coaching');
+  // Panier mixte Coaching + Massage : un seul créneau (celui de la 1ère prestation)
+  const hasMixedCart = hasCareServices && items.some((i) => i.category === 'Coaching');
 
   // Intercepte une action de validation : vérifie le créneau (obligatoire), puis
   // la fenêtre "femmes uniquement" si le panier contient des soins.
@@ -126,6 +128,11 @@ function ContactFormContent() {
             <p className="text-[11px] text-slate-400 font-medium mt-3">
               💡 Créneau choisi pour la première séance ({items[0].title}) — les séances suivantes seront planifiées avec Sabrina.
             </p>
+          )}
+          {hasMixedCart && (
+            <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-[11px] font-semibold text-amber-900">
+              Votre panier mélange Coaching et Massage : une seule réservation de créneau est possible par commande. Le créneau choisi correspond à la première prestation ({items[0].title}) ; les autres seront planifiées avec Sabrina.
+            </div>
           )}
         </div>
       )}

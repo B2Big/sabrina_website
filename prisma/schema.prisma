@@ -20,6 +20,12 @@ model Service {
   duration      String?
   // Durée en minutes pour le découpage des créneaux (30, 60, 90...)
   durationMinutes Int    @default(60) @map("durationminutes")
+  // Sous-catégorie / format : "Unité", "Pack", "Programme", "Collectif", "Cure" (null = non classé)
+  subcategory   String?
+  // Nombre de séances incluses dans la prestation (1 pour une séance simple, 5/10/20 pour un pack)
+  sessionsIncluded Int   @default(1) @map("sessionsincluded")
+  // Mode de réservation : "slot" (créneau requis), "slot_onsite" (créneau, paiement sur place), "none" (sans créneau)
+  bookingMode   String   @default("slot") @map("bookingmode")
   objective     String?
   popular       Boolean  @default(false)
   bestValue     Boolean  @default(false) @map("bestvalue")

@@ -4,6 +4,24 @@ import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { ServiceFormData } from '@/app/admin/actions'
 import { Plus, X, Trash2 } from 'lucide-react'
+import { formatServiceDuration } from '@/lib/duration'
+
+const DURATION_OPTIONS = [
+  { value: 30, label: '30 min' },
+  { value: 45, label: '45 min' },
+  { value: 60, label: '1h (60 min)' },
+  { value: 75, label: '1h15 (75 min)' },
+  { value: 90, label: '1h30 (90 min)' },
+  { value: 120, label: '2h (120 min)' },
+]
+
+const SUBCATEGORY_OPTIONS = ['', 'Unité', 'Pack', 'Programme', 'Collectif', 'Cure']
+
+const BOOKING_MODE_OPTIONS = [
+  { value: 'slot', label: 'Créneau requis (paiement en ligne ou sur place)' },
+  { value: 'slot_onsite', label: 'Créneau requis — paiement sur place uniquement' },
+  { value: 'none', label: 'Sans créneau (non réservable en ligne)' },
+]
 
 // Mocking UI components if they don't exist in the project yet to avoid errors.
 // Since I haven't checked for ui/input, ui/textarea, ui/switch, ui/label, I will use standard HTML elements styled with Tailwind 
@@ -34,6 +52,10 @@ export function ServiceForm({ initialData, onSubmit, onCancel, isLoading }: Serv
         bestValue: false,
         originalPrice: '',
         duration: '',
+        durationMinutes: 60,
+        subcategory: '',
+        sessionsIncluded: 1,
+        bookingMode: 'slot',
         objective: '',
         note: '',
         paymentLink: ''
@@ -59,6 +81,18 @@ export function ServiceForm({ initialData, onSubmit, onCancel, isLoading }: Serv
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target
+    if (name === 'durationMinutes' || name === 'sessionsIncluded') {
+      const n = Number(value)
+      setFormData(prev => {
+        const next = { ...prev, [name]: Number.isFinite(n) ? n : prev[name as 'durationMinutes' | 'sessionsIncluded'] }
+        // Recalcule automatiquement le texte d'affichage ("1h", "5 x 1h"...)
+        return {
+          ...next,
+          duration: formatServiceDuration(next.durationMinutes, next.sessionsIncluded),
+        }
+      })
+      return
+    }
     setFormData(prev => ({ ...prev, [name]: value }))
   }
 
@@ -176,16 +210,80 @@ export function ServiceForm({ initialData, onSubmit, onCancel, isLoading }: Serv
             </div>
           </div>
           
-           <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700">Durée</label>
+              <label className="text-sm font-medium text-slate-700">Durée d&apos;une séance</label>
+              <select
+                name="durationMinutes"
+                value={formData.durationMinutes}
+                onChange={handleChange}
+                className="w-full p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/10 outline-none bg-white"
+              >
+                {!DURATION_OPTIONS.some(o => o.value === formData.durationMinutes) && (
+                  <option value={formData.durationMinutes}>{formData.durationMinutes} min</option>
+                )}
+                {DURATION_OPTIONS.map(o => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Format</label>
+              <select
+                name="subcategory"
+                value={formData.subcategory || ''}
+                onChange={handleChange}
+                className="w-full p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/10 outline-none bg-white"
+              >
+                {SUBCATEGORY_OPTIONS.map(o => (
+                  <option key={o} value={o}>{o || 'Non classé'}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Séances incluses</label>
+              <input
+                name="sessionsIncluded"
+                type="number"
+                min={1}
+                max={100}
+                inputMode="numeric"
+                value={formData.sessionsIncluded}
+                onChange={handleChange}
+                className="w-full p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/10 outline-none"
+                placeholder="1"
+              />
+              <p className="text-xs text-slate-400">1 = séance simple, 5/10/20 pour un pack</p>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Durée affichée</label>
               <input
                 name="duration"
                 value={formData.duration || ''}
                 onChange={handleChange}
                 className="w-full p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/10 outline-none"
-                placeholder="Ex: 1h"
+                placeholder="Auto (ex: 1h, 5 x 1h)"
               />
+              <p className="text-xs text-slate-400">Générée automatiquement, modifiable</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Mode de réservation</label>
+              <select
+                name="bookingMode"
+                value={formData.bookingMode}
+                onChange={handleChange}
+                className="w-full p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/10 outline-none bg-white"
+              >
+                {BOOKING_MODE_OPTIONS.map(o => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-slate-700">Objectif</label>

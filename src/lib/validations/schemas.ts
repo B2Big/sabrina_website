@@ -46,6 +46,36 @@ export const serviceSchema = z.object({
     },
     z.string().max(50, 'La durée ne peut pas dépasser 50 caractères').nullable().optional()
   ),
+  durationMinutes: z.preprocess(
+    (val) => {
+      if (val === '' || val === null || val === undefined) return 60;
+      const n = Number(val);
+      return Number.isFinite(n) ? Math.round(n) : 60;
+    },
+    z.number().int('La durée doit être un nombre entier').min(5, 'Durée minimum : 5 minutes').max(600, 'Durée maximum : 600 minutes')
+  ),
+  subcategory: z.preprocess(
+    (val) => {
+      if (val === '' || val === null || val === undefined) return null;
+      return String(val).trim();
+    },
+    z.string().max(50, 'Le format ne peut pas dépasser 50 caractères').nullable().optional()
+  ),
+  sessionsIncluded: z.preprocess(
+    (val) => {
+      if (val === '' || val === null || val === undefined) return 1;
+      const n = Number(val);
+      return Number.isFinite(n) ? Math.round(n) : 1;
+    },
+    z.number().int('Le nombre de séances doit être un entier').min(1, 'Minimum 1 séance').max(100, 'Maximum 100 séances')
+  ),
+  bookingMode: z.preprocess(
+    (val) => {
+      if (val === 'slot' || val === 'slot_onsite' || val === 'none') return val;
+      return 'slot';
+    },
+    z.enum(['slot', 'slot_onsite', 'none'])
+  ),
   objective: z.preprocess(
     (val) => {
       if (val === '' || val === null || val === undefined) return null;

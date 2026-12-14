@@ -6,6 +6,7 @@ import { requireAdmin } from '@/lib/auth/session'
 import { serviceSchema, promotionSchema } from '@/lib/validations/schemas'
 import { z } from 'zod'
 import { logAdminAction } from '@/lib/audit'
+import { formatServiceDuration } from '@/lib/duration'
 
 export async function signOut() {
   const { signOut: serverSignOut } = await import('@/lib/auth/session')
@@ -22,6 +23,10 @@ export type ServiceFormData = {
   originalPrice?: string
   description: string
   duration?: string
+  durationMinutes: number
+  subcategory?: string | null
+  sessionsIncluded: number
+  bookingMode: string
   objective?: string
   popular: boolean
   bestValue: boolean
@@ -189,6 +194,11 @@ export async function upsertService(data: ServiceFormData) {
     // 🔒 Validation Zod
     const validatedData = serviceSchema.parse(data)
 
+    // Texte d'affichage : généré depuis la durée numérique si non fourni
+    const durationText =
+      validatedData.duration ||
+      formatServiceDuration(validatedData.durationMinutes, validatedData.sessionsIncluded)
+
     if (validatedData.id) {
       const updated = await prisma.service.update({
         where: { id: validatedData.id },
@@ -198,7 +208,11 @@ export async function upsertService(data: ServiceFormData) {
           price: validatedData.price,
           originalPrice: validatedData.originalPrice,
           description: validatedData.description,
-          duration: validatedData.duration,
+          duration: durationText,
+          durationMinutes: validatedData.durationMinutes,
+          subcategory: validatedData.subcategory ?? null,
+          sessionsIncluded: validatedData.sessionsIncluded,
+          bookingMode: validatedData.bookingMode,
           objective: validatedData.objective,
           popular: validatedData.popular,
           bestValue: validatedData.bestValue,
@@ -225,7 +239,11 @@ export async function upsertService(data: ServiceFormData) {
           price: validatedData.price,
           originalPrice: validatedData.originalPrice,
           description: validatedData.description,
-          duration: validatedData.duration,
+          duration: durationText,
+          durationMinutes: validatedData.durationMinutes,
+          subcategory: validatedData.subcategory ?? null,
+          sessionsIncluded: validatedData.sessionsIncluded,
+          bookingMode: validatedData.bookingMode,
           objective: validatedData.objective,
           popular: validatedData.popular,
           bestValue: validatedData.bestValue,
