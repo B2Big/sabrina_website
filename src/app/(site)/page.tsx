@@ -95,11 +95,13 @@ export default async function Home() {
           speed={30}
         />
 
-        {/* WHY CHOOSE SECTION */}
-        <WhyChoose />
+        <div className="bg-night">
+          {/* WHY CHOOSE SECTION */}
+          <WhyChoose />
 
-        {/* STATS SECTION */}
-        <StatsSection />
+          {/* STATS SECTION */}
+          <StatsSection />
+        </div>
 
         {/* ABOUT SECTION - E-E-A-T Signal */}
         <AboutSection />

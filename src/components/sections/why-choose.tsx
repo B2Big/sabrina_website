@@ -48,7 +48,7 @@ const itemVariants = {
 
 export function WhyChoose() {
   return (
-    <section className="py-20 md:py-28 relative overflow-hidden bg-night">
+    <section className="py-20 md:py-28 relative overflow-hidden">
       <div className="container relative mx-auto px-4 md:px-8">
         <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
           {/* Left: Content */}
