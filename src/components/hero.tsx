@@ -96,7 +96,7 @@ export function Hero() {
   const y2 = useTransform(scrollY, [0, 500], [0, -150]);
 
   return (
-    <header className="relative min-h-screen flex items-center justify-center overflow-hidden bg-night" itemScope itemType="https://schema.org/WPHeader">
+    <header className="relative min-h-screen flex items-center justify-center overflow-hidden bg-pearl-lav" itemScope itemType="https://schema.org/WPHeader">
       {/* Animated Floating Orbs - HIDDEN ON MOBILE */}
       <div className="hidden md:block absolute inset-0 z-0 overflow-hidden pointer-events-none">
         <motion.div 
@@ -141,26 +141,26 @@ export function Hero() {
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.2 }}
-              className="inline-flex items-center gap-3 px-6 py-2 rounded-full bg-white/10 border border-white/20 shadow-lg backdrop-blur-md"
+              className="inline-flex items-center gap-3 px-6 py-2 rounded-full bg-white/80 border border-slate-200 shadow-lg backdrop-blur-md"
             >
               <div className="flex -space-x-2">
                 <div className="w-6 h-6 rounded-full bg-training border-2 border-white" />
                 <div className="w-6 h-6 rounded-full bg-care border-2 border-white" />
               </div>
-              <span className="text-white font-bold text-sm tracking-wide uppercase">
+              <span className="text-slate-800 font-bold text-sm tracking-wide uppercase">
                 Sabrina • Coach & Praticienne
               </span>
             </motion.div>
 
             {/* Main Title - Visuel H1 mais sémantiquement H2 car H1 unique dans page.tsx */}
-            <h2 className="text-6xl md:text-8xl lg:text-9xl font-black tracking-tighter text-white leading-[0.9]" itemProp="headline">
+            <h2 className="text-6xl md:text-8xl lg:text-9xl font-black tracking-tighter text-slate-900 leading-[0.9]" itemProp="headline">
               <span className="block hover:text-training transition-colors duration-500 cursor-default">BOOST</span>
               <span className="block  italic">
                 & Balance
               </span>
             </h2>
 
-            <p className="text-xl md:text-2xl text-slate-200 font-medium leading-relaxed max-w-2xl" itemProp="description">
+            <p className="text-xl md:text-2xl text-slate-600 font-medium leading-relaxed max-w-2xl" itemProp="description">
               Coaching fitness personnalisé et massages bien-être dans le Var (83). 
               L&apos;alliance parfaite entre l&apos;intensité du <span className="text-training font-bold">sport</span> et la douceur du <span className="text-care font-bold">soin</span>.
             </p>
