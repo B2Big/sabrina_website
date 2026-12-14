@@ -555,7 +555,10 @@ img:not([loading]) {
   background-color: #faf8f5;
   background-image:
     radial-gradient(1000px 520px at 20% 8%, rgba(255, 255, 255, 0.95), transparent 60%),
-    linear-gradient(160deg, #fdfcf9 0%, #f5f3ee 55%, #efede7 100%);
+    radial-gradient(820px 440px at 82% 14%, rgba(255, 255, 255, 0.75), transparent 60%),
+    linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, 0.55) 47%, transparent 57%),
+    radial-gradient(720px 420px at 78% 102%, rgba(255, 255, 255, 0.55), transparent 60%),
+    linear-gradient(160deg, #fdfcf9 0%, #f6f4ef 50%, #eeece6 100%);
 }
 .bg-minimal::before {
   content: "";
