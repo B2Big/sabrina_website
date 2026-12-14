@@ -25,6 +25,8 @@ function ContactFormContent() {
   const [newsletterOptIn, setNewsletterOptIn] = useState(false);
   const [paymentMode, setPaymentMode] = useState<'onsite' | 'online'>('onsite');
   const [bookingClosed, setBookingClosed] = useState(false);
+  const [slotStatus, setSlotStatus] = useState<'loading' | 'ok' | 'empty' | 'closed'>('loading');
+  const showSlotSection = slotStatus === 'ok' || slotStatus === 'closed';
   const [messageText, setMessageText] = useState('');
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
 
@@ -92,6 +94,34 @@ function ContactFormContent() {
   }, [state.success, clearCart]);
 
   return (
+    <>
+      {/* Section créneaux / planning — HORS du formulaire, masquée si rien n'est proposé */}
+      {!state.success && (
+        <div
+          id="slot-date"
+          className={showSlotSection ? 'bg-slate-50 border-2 border-slate-100 rounded-2xl p-4 mb-8' : 'hidden'}
+        >
+          <p className="text-sm font-black text-slate-900 uppercase tracking-wider mb-3">
+            {items.length > 0 ? 'Choisissez votre créneau' : 'Planning & créneaux disponibles'}
+          </p>
+          <SlotPicker
+            serviceId={items[0]?.id ?? null}
+            onSlotChange={setSelectedSlot}
+            onClosedChange={setBookingClosed}
+            onStatusChange={setSlotStatus}
+          />
+          {items.length === 0 && (
+            <p className="text-[11px] text-slate-400 font-medium mt-3">
+              Sélectionnez d&apos;abord une prestation pour réserver un de ces créneaux.
+            </p>
+          )}
+          {items.length > 1 && (
+            <p className="text-[11px] text-slate-400 font-medium mt-3">
+              💡 Créneau choisi pour la première séance ({items[0].title}) — les séances suivantes seront planifiées avec Sabrina.
+            </p>
+          )}
+        </div>
+      )}
     <form ref={formRef} action={formAction} className="space-y-8">
       {state.success ? (
         <div className="flex flex-col items-center justify-center py-16 text-center space-y-6 animate-in fade-in zoom-in duration-500">
@@ -250,28 +280,6 @@ function ContactFormContent() {
                   <p className="text-red-500 text-xs mt-1 ml-1 font-medium">{state.errors.phone[0]}</p>
                 )}
               </div>
-            </div>
-
-            {/* Sélecteur de créneau (booking) — TOUJOURS visible (consultation du planning) */}
-            <div id="slot-date" className="bg-slate-50 border-2 border-slate-100 rounded-2xl p-4">
-              <p className="text-sm font-black text-slate-900 uppercase tracking-wider mb-3">
-                {items.length > 0 ? 'Choisissez votre créneau' : 'Planning & créneaux disponibles'}
-              </p>
-              <SlotPicker
-                serviceId={items[0]?.id ?? null}
-                onSlotChange={setSelectedSlot}
-                onClosedChange={setBookingClosed}
-              />
-              {items.length === 0 && (
-                <p className="text-[11px] text-slate-400 font-medium mt-3">
-                  Sélectionnez une prestation dans le panier ci-dessus pour réserver un de ces créneaux.
-                </p>
-              )}
-              {items.length > 1 && (
-                <p className="text-[11px] text-slate-400 font-medium mt-3">
-                  💡 Créneau choisi pour la première séance ({items[0].title}) — les séances suivantes seront planifiées avec Sabrina.
-                </p>
-              )}
             </div>
 
             {/* Champs cachés : créneau sélectionné (lus par l'action serveur "sur place") */}
@@ -687,6 +695,7 @@ function ContactFormContent() {
           </div>
         )}
     </form>
+    </>
   );
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Clock, Loader2, Check, Lock } from 'lucide-react';
+import { Clock, Check, Lock } from 'lucide-react';
 
 export type SelectedSlot = {
   start: string; // ISO UTC
@@ -14,6 +14,7 @@ type SlotPickerProps = {
   serviceId?: string | null;
   onSlotChange: (slot: SelectedSlot | null) => void;
   onClosedChange?: (closed: boolean) => void;
+  onStatusChange?: (status: 'loading' | 'ok' | 'empty' | 'closed') => void;
 };
 
 type DaySlots = { date: string; slots: { start: string; end: string; remaining: number; category: string | null; label: string | null }[] };
@@ -31,7 +32,7 @@ function formatDay(dateStr: string): string {
   });
 }
 
-export function SlotPicker({ serviceId, onSlotChange, onClosedChange }: SlotPickerProps) {
+export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusChange }: SlotPickerProps) {
   const [days, setDays] = useState<DaySlots[]>([]);
   const [loading, setLoading] = useState(true);
   const [locking, setLocking] = useState(false);
@@ -41,9 +42,6 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange }: SlotPick
   const [selected, setSelected] = useState<SelectedSlot | null>(null);
   const [view, setView] = useState<'grid' | 'planning'>('grid');
 
-  // Chargement différé : on ne requête qu'une fois le sélecteur visible à l'écran.
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
   // Référence au créneau sélectionné pour libérer son verrou quand il change.
   const selectedRef = useRef<SelectedSlot | null>(null);
   useEffect(() => { selectedRef.current = selected; }, [selected]);
@@ -83,9 +81,6 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange }: SlotPick
       }
       setClosed(false);
       setDays(data.days || []);
-      if ((data.days || []).length === 0) {
-        setError('Aucun créneau disponible pour le moment');
-      }
     } catch {
       setError('Erreur réseau — réessayez');
       setDays([]);
@@ -94,28 +89,18 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange }: SlotPick
     }
   }, [serviceId]);
 
-  // Chargement paresseux : on observe la visibilité du sélecteur.
+  // Fetch au montage et à chaque changement de prestation.
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el || visible) return;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setVisible(true);
-          obs.disconnect();
-        }
-      },
-      { rootMargin: '300px' }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [visible]);
-
-  // Fetch une fois visible, et à chaque changement de prestation.
-  useEffect(() => {
-    if (!visible) return;
     fetchUpcoming();
-  }, [visible, fetchUpcoming]);
+  }, [fetchUpcoming]);
+
+  // Remonte le statut au parent (loading / ok / empty / closed) pour afficher ou masquer la section.
+  useEffect(() => {
+    if (loading) { onStatusChange?.('loading'); return; }
+    if (closed) { onStatusChange?.('closed'); return; }
+    if (days.length === 0) { onStatusChange?.('empty'); return; }
+    onStatusChange?.('ok');
+  }, [loading, closed, days, onStatusChange]);
 
   // Changement de prestation : libère le verrou courant et réinitialise la sélection.
   useEffect(() => {
@@ -189,23 +174,20 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange }: SlotPick
     onSlotChange(null);
   };
 
-  // Tant que le sélecteur n'est pas visible, aucun appel réseau : simple placeholder.
-  if (!visible) {
+  // Chargement : rien (le parent masque la section pendant ce temps).
+  if (loading) return null;
+
+  // Réservations fermées : on affiche seulement le message.
+  if (closed && days.length === 0) {
     return (
-      <div ref={containerRef} className="py-6 text-center text-slate-400 text-sm font-bold">
-        Les créneaux disponibles s&apos;afficheront ici.
-      </div>
+      <p className="text-center py-6 text-rose-600 text-sm font-bold bg-rose-50 border border-rose-200 rounded-xl px-4">
+        Les réservations sont temporairement fermées. Merci de revenir bientôt 🙏
+      </p>
     );
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center gap-2 py-6 text-slate-500 font-bold">
-        <Loader2 className="w-5 h-5 animate-spin" />
-        Chargement des disponibilités...
-      </div>
-    );
-  }
+  // Aucun créneau ni cours proposé → on n'affiche rien (section masquée).
+  if (days.length === 0) return null;
 
   return (
     <div className="space-y-4">
@@ -215,21 +197,9 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange }: SlotPick
         </p>
       )}
 
-      {closed && (
-        <p className="text-center py-6 text-rose-600 text-sm font-bold bg-rose-50 border border-rose-200 rounded-xl px-4">
-          Les réservations sont temporairement fermées. Merci de revenir bientôt 🙏
-        </p>
-      )}
-
       {notice && (
         <p className="text-center py-3 text-sky-700 text-sm font-bold bg-sky-50 border border-sky-200 rounded-xl px-4">
           {notice}
-        </p>
-      )}
-
-      {days.length === 0 && !error && !closed && (
-        <p className="text-center py-4 text-slate-400 text-sm font-bold bg-slate-50 border border-slate-200 rounded-xl px-4">
-          Aucun créneau proposé pour le moment
         </p>
       )}
 
