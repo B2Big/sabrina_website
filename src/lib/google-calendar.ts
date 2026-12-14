@@ -12,6 +12,7 @@
 
 import { prisma } from '@/lib/db-services';
 import crypto from 'node:crypto';
+import { tzOffsetMinutes } from '@/lib/slots';
 
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -192,9 +193,30 @@ async function getValidAccessToken(): Promise<string | null> {
 // SYNC DESCENDANTE : indispos Google → blocages
 // ============================================
 
+/** "YYYY-MM-DD" (date locale Paris) → instant UTC de 00:00 à Paris. */
+function parisDateToUtc(dateStr: string): Date {
+  const naive = new Date(`${dateStr}T00:00:00Z`);
+  const offset = tzOffsetMinutes(naive, 'Europe/Paris');
+  return new Date(naive.getTime() - offset * 60000);
+}
+
+type GoogleEvent = {
+  id: string;
+  status?: string;
+  transparency?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+  summary?: string;
+  extendedProperties?: { private?: Record<string, string> };
+};
+
 /**
  * Récupère les événements "occupés" de l'agenda sur une fenêtre donnée
  * et les transforme en indisponibilités (source = "google").
+ * - événements à horaire précis : plage exacte
+ * - événements journée entière (congés, etc.) : journée complète (Paris)
+ * - ignorent les événements transparents et ceux créés par Sab-Fit
+ *   (une réservation bloquant déjà son propre créneau).
  */
 export async function syncGoogleUnavailabilities(daysAhead = 30): Promise<{ imported: number }> {
   const accessToken = await getValidAccessToken();
@@ -220,36 +242,84 @@ export async function syncGoogleUnavailabilities(daysAhead = 30): Promise<{ impo
   }
 
   const data = await res.json();
-  const events: Array<{ id: string; start?: { dateTime?: string; date?: string }; end?: { dateTime?: string; date?: string }; summary?: string }> =
-    data.items || [];
+  const events: GoogleEvent[] = data.items || [];
 
-  // 1. Supprimer les anciennes indispos "google" (on réimporte tout)
-  await prisma.unavailability.deleteMany({ where: { source: 'google' } });
+  const toCreate: Array<{ startAt: Date; endAt: Date; reason: string; source: string }> = [];
+  const now = Date.now();
 
-  // 2. Importer les événements occupés (ceux qui ont une heure précise)
-  let imported = 0;
   for (const event of events) {
-    const start = event.start?.dateTime;
-    const end = event.end?.dateTime;
-    if (!start || !end) continue; // événements journée entière : ignorés pour l'instant
+    if (event.status === 'cancelled') continue;
+    if (event.transparency === 'transparent') continue; // marqué « libre »
+    if (event.extendedProperties?.private?.sabfit_reservation) continue; // créé par Sab-Fit
 
-    const startAt = new Date(start);
-    const endAt = new Date(end);
+    let startAt: Date | null = null;
+    let endAt: Date | null = null;
+
+    if (event.start?.dateTime && event.end?.dateTime) {
+      startAt = new Date(event.start.dateTime);
+      endAt = new Date(event.end.dateTime);
+    } else if (event.start?.date && event.end?.date) {
+      // Journée entière : Google renvoie une date de fin exclusive
+      startAt = parisDateToUtc(event.start.date);
+      endAt = parisDateToUtc(event.end.date);
+    }
+
+    if (!startAt || !endAt) continue;
+    if (isNaN(startAt.getTime()) || isNaN(endAt.getTime())) continue;
     if (endAt.getTime() <= startAt.getTime()) continue;
-    if (startAt.getTime() < Date.now()) continue; // déjà passé
+    if (endAt.getTime() < now) continue; // déjà passé
 
-    await prisma.unavailability.create({
-      data: {
-        startAt,
-        endAt,
-        reason: event.summary || 'Indisponible (agenda)',
-        source: 'google',
-      },
+    toCreate.push({
+      startAt,
+      endAt,
+      reason: event.summary || 'Indisponible (agenda)',
+      source: 'google',
     });
-    imported++;
   }
 
-  return { imported };
+  // Remplacement atomique des indispos Google (pas de fenêtre sans blocage)
+  await prisma.$transaction(async (tx) => {
+    await tx.unavailability.deleteMany({ where: { source: 'google' } });
+    if (toCreate.length > 0) {
+      await tx.unavailability.createMany({ data: toCreate });
+    }
+  });
+
+  return { imported: toCreate.length };
+}
+
+// ============================================
+// AUTO-SYNC PARESSEUSE (lecture des indispos avant calcul des créneaux)
+// ============================================
+
+const AUTO_SYNC_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
+let lastAutoSyncAt = 0;
+let autoSyncInFlight: Promise<void> | null = null;
+
+/**
+ * Synchronise les indisponibilités Google au plus une fois toutes les 10 min.
+ * Appelé avant le calcul des créneaux (libération/import paresseux, sans cron).
+ * Ne lève jamais d'exception (une panne Google ne doit pas casser le site).
+ */
+export async function maybeSyncGoogleUnavailabilities(): Promise<void> {
+  if (!isGoogleCalendarConfigured()) return;
+  if (Date.now() - lastAutoSyncAt < AUTO_SYNC_INTERVAL_MS) return;
+  if (autoSyncInFlight) return autoSyncInFlight;
+
+  autoSyncInFlight = (async () => {
+    try {
+      const token = await prisma.googleCalendarToken.findFirst({ select: { id: true } });
+      lastAutoSyncAt = Date.now();
+      if (!token) return;
+      await syncGoogleUnavailabilities(30);
+    } catch (error) {
+      console.error('[GOOGLE] Auto-sync des indisponibilités échouée:', error);
+    } finally {
+      autoSyncInFlight = null;
+    }
+  })();
+
+  return autoSyncInFlight;
 }
 
 // ============================================
@@ -263,10 +333,13 @@ export async function createGoogleEventForReservation(reservation: {
   serviceTitle: string;
   customerName: string;
   customerPhone: string;
+  message?: string | null;
 }): Promise<void> {
   const accessToken = await getValidAccessToken();
   if (!accessToken) return;
   if (!reservation.startAt || !reservation.endAt) return;
+
+  const notes = reservation.message?.trim();
 
   const res = await fetch(`${GOOGLE_CALENDAR_API}/calendars/primary/events`, {
     method: 'POST',
@@ -276,9 +349,19 @@ export async function createGoogleEventForReservation(reservation: {
     },
     body: JSON.stringify({
       summary: `${reservation.serviceTitle} — ${reservation.customerName}`,
-      description: `Réservation Sab-Fit\nClient : ${reservation.customerName}\nTéléphone : ${reservation.customerPhone}\nRéf : ${reservation.id.slice(0, 8).toUpperCase()}`,
+      description: [
+        'Réservation Sab-Fit',
+        `Client : ${reservation.customerName}`,
+        `Téléphone : ${reservation.customerPhone}`,
+        notes ? `Besoins / santé / objectifs : ${notes}` : null,
+        `Réf : ${reservation.id.slice(0, 8).toUpperCase()}`,
+      ].filter(Boolean).join('\n'),
       start: { dateTime: reservation.startAt.toISOString(), timeZone: 'Europe/Paris' },
       end: { dateTime: reservation.endAt.toISOString(), timeZone: 'Europe/Paris' },
+      // Marqueur pour ne pas réimporter nos propres RDV comme indisponibilités
+      extendedProperties: {
+        private: { sabfit_reservation: reservation.id },
+      },
     }),
   });
 

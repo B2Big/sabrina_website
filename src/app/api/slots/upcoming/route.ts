@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db-services';
-import { fetchBlockingRanges } from '@/lib/booking';
+import { maybeSyncGoogleUnavailabilities } from '@/lib/google-calendar';
 import { getAvailableSlots, parseDayDate } from '@/lib/slots';
 import { isBookingClosed } from '@/lib/settings';
 
@@ -94,7 +94,13 @@ export async function GET(req: Request) {
       select: { startAt: true, endAt: true },
     });
 
-    // Indisponibilités (journées fermées, congés) : à exclure
+    // Sync Google Calendar en lecture (limitée à 1 fois / 10 min, non bloquante)
+    await Promise.race([
+      maybeSyncGoogleUnavailabilities(),
+      new Promise((resolve) => setTimeout(resolve, 2500)),
+    ]);
+
+    // Indisponibilités (journées fermées, congés, agenda Google) : à exclure
     const unavailabilities = await prisma.unavailability.findMany({
       where: {
         AND: [

@@ -12,6 +12,10 @@ Le site est **EN LIGNE** sur https://www.sab-fit.com (Netlify). La boutique (ré
 
 - ❌ **Interdit sans autorisation explicite dans la conversation en cours** : `git commit`, `git push`, `git push --force`, `git reset --hard`, `git rebase`.
 - ✅ **Autorisé sans demander** : modifications de fichiers en local, création de branches locales, build local, tests locaux.
+- 🚨 **RÈGLE PERMANENTE (demandée par l'utilisateur le 2026-12-14) : COMMIT LOCAL UNIQUEMENT, JAMAIS DE PUSH / DÉPLOIEMENT SANS DEMANDE EXPLICITE.**
+  - `git commit` peut être autorisé au fil de la conversation.
+  - `git push` (vers `main` ou toute branche) = **déclenche un déploiement Netlify qui consomme les crédits/crédits gratuits de l'utilisateur** → **INTERDIT** sauf demande explicite et écrite de l'utilisateur dans la conversation en cours ("push", "deploy", "déploie"). Ne jamais déduire l'autorisation de push d'une validation de code ou d'un « ok ».
+  - Cette règle s'applique à toutes les sessions, y compris après redémarrage complet.
 - Les chantiers importants se font sur une **branche dédiée**, jamais directement sur `main`.
 - Avant tout push autorisé : `npm run build` doit passer sans erreur.
 - Ne jamais réécrire l'historique sans demande explicite (le repo contient l'historique de production).

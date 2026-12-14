@@ -9,6 +9,7 @@ import {
 import { prisma } from "@/lib/db-services";
 import { checkSlotBookable, releaseSlotLock } from "@/lib/booking";
 import { isBookingClosed } from "@/lib/settings";
+import { createGoogleEventForReservation } from "@/lib/google-calendar";
 
 // ============================================
 // SCHÉMAS DE VALIDATION
@@ -201,6 +202,21 @@ export async function createReservationSurPlace(prevState: any, formData: FormDa
 
     console.log("✅ Réservation créée");
     console.log("📊 Réservation enregistrée");
+
+    // Ajouter le RDV à l'agenda Google de Sabrina (no-op si non connecté)
+    try {
+      await createGoogleEventForReservation({
+        id: reservation.id,
+        startAt: slotStart,
+        endAt: slotEnd,
+        serviceTitle: reservation.serviceTitle,
+        customerName: name,
+        customerPhone: phone,
+        message: cleanMessage,
+      });
+    } catch (googleError) {
+      console.error("[SUR PLACE] ❌ Erreur Google Calendar:", googleError);
+    }
 
     // 2. ENVOYER EMAIL AU CLIENT (Confirmation - Paiement sur place)
     let clientEmailError = null;

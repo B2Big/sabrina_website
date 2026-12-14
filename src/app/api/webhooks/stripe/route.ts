@@ -215,6 +215,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       serviceTitle: updatedReservation.serviceTitle,
       customerName: updatedReservation.customerName,
       customerPhone: updatedReservation.customerPhone,
+      message: updatedReservation.message,
     });
   } catch (googleError) {
     console.error('[WEBHOOK] ❌ Erreur Google Calendar:', googleError);

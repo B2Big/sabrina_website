@@ -7,6 +7,7 @@ import { serviceSchema, promotionSchema } from '@/lib/validations/schemas'
 import { z } from 'zod'
 import { logAdminAction } from '@/lib/audit'
 import { formatServiceDuration } from '@/lib/duration'
+import { deleteGoogleEventForReservation } from '@/lib/google-calendar'
 
 export async function signOut() {
   const { signOut: serverSignOut } = await import('@/lib/auth/session')
@@ -504,13 +505,25 @@ export async function saveAvailabilityRule(input: {
 export async function cancelReservation(id: string) {
   const user = await requireAdmin()
 
+  const existing = await prisma.reservation.findUnique({
+    where: { id },
+    select: { googleEventId: true },
+  })
+
   const updated = await prisma.reservation.updateMany({
     where: { id, status: { not: 'annule' } },
-    data: { status: 'annule' },
+    data: { status: 'annule', holdExpiresAt: null },
   })
 
   if (updated.count === 0) {
     return { success: false, error: 'Réservation déjà annulée ou introuvable' }
+  }
+
+  // Retirer l'événement de l'agenda Google de Sabrina (no-op si non connecté)
+  try {
+    await deleteGoogleEventForReservation(existing?.googleEventId ?? null)
+  } catch (googleError) {
+    console.error('[ADMIN] Erreur suppression événement Google:', googleError)
   }
 
   await logAdminAction(user.id, user.email, 'CLEANUP_DATA', 'Reservation', id, {
