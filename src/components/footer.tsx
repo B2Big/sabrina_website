@@ -7,7 +7,7 @@ export function Footer() {
   const currentYear = new Date().getFullYear();
   
   return (
-    <footer className="bg-pearl-lav rounded-t-[2rem] -mt-8 relative z-10 overflow-hidden pt-16 pb-24 md:pb-8" itemScope itemType="https://schema.org/WPFooter">
+    <footer className="bg-pearl-lav rounded-t-[50%_2.5rem] -mt-12 relative z-10 overflow-hidden pt-16 pb-24 md:pb-8" itemScope itemType="https://schema.org/WPFooter">
       <div className="container relative z-10 mx-auto px-4 md:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
           {/* Brand */}
