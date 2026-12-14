@@ -524,3 +524,26 @@ img:not([loading]) {
   opacity: 0.14;
   mix-blend-mode: multiply;
 }
+
+/* Hero « aurore » : dégradé pastel lavande/rose/bleu ciel + grain */
+.bg-aurora {
+  position: relative;
+  isolation: isolate;
+  background-color: #fff8fb;
+  background-image:
+    radial-gradient(900px 520px at 15% 10%, rgba(167, 139, 250, 0.35), transparent 60%),
+    radial-gradient(900px 520px at 85% 18%, rgba(244, 114, 182, 0.30), transparent 60%),
+    radial-gradient(820px 500px at 50% 92%, rgba(125, 211, 252, 0.30), transparent 62%),
+    linear-gradient(160deg, #fffdf8 0%, #fdf0f7 40%, #efeaff 75%, #eaf4ff 100%);
+}
+.bg-aurora::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-size: 140px 140px;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+}
