@@ -211,7 +211,7 @@
     mix-blend-mode: overlay;
   }
   .bg-soin-pearl::before {
-    opacity: 0.55;
+    opacity: 0.2;
     mix-blend-mode: multiply;
   }
   
