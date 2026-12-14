@@ -246,7 +246,7 @@ export function ServiceCard({ service, index, isNew }: ServiceCardProps) {
                 </div>
              ) : (
           <Button 
-            className="group/btn w-full rounded-lg font-bold tracking-[0.18em] md:tracking-[0.2em] text-white h-10 md:h-14 text-[12px] md:text-base px-3 md:px-5 border-0 transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
+            className="group/btn w-full rounded-lg font-bold tracking-[0.24em] md:tracking-[0.28em] text-white h-10 md:h-14 text-[12px] md:text-base px-3 md:px-5 border-0 transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
             style={{
               backgroundImage: isCoaching
                 ? 'linear-gradient(135deg, var(--color-training) 0%, var(--color-training-dark) 100%)'
