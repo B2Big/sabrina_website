@@ -192,10 +192,12 @@ export default async function Home() {
         </section>
 
         {/* SOCIAL PROOF (TestimonialsV2) */}
-        <TestimonialsV2 />
+        <div className="bg-minimal">
+          <TestimonialsV2 />
 
-        {/* FAQ VISUAL SECTION */}
-        <FaqVisual />
+          {/* FAQ VISUAL SECTION */}
+          <FaqVisual />
+        </div>
 
         {/* Contact Section - WITH SCARCITY */}
         <section id="contact" className="py-24 relative overflow-hidden bg-night" itemScope itemType="https://schema.org/ContactPoint">
