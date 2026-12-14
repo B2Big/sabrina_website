@@ -95,7 +95,7 @@ export default async function Home() {
           speed={30}
         />
 
-        <div className="bg-night fade-bottom">
+        <div className="bg-night">
           {/* WHY CHOOSE SECTION */}
           <WhyChoose />
 
@@ -107,7 +107,7 @@ export default async function Home() {
         <AboutSection />
 
         {/* Services Section - Coaching */}
-        <section id="coaching" className="py-20 relative bg-coaching-dark fade-y" itemScope itemType="https://schema.org/Service">
+        <section id="coaching" className="py-20 relative bg-coaching-dark" itemScope itemType="https://schema.org/Service">
           <meta itemProp="serviceType" content="Coaching Sportif" />
           <div className="container relative mx-auto px-4 md:px-8">
             
@@ -152,7 +152,7 @@ export default async function Home() {
         <PhotoMarquee />
 
         {/* Services Section - Massage */}
-        <section id="massage" className="py-20 relative bg-soin-pearl fade-y" itemScope itemType="https://schema.org/Service">
+        <section id="massage" className="py-20 relative bg-soin-pearl" itemScope itemType="https://schema.org/Service">
           <meta itemProp="serviceType" content="Massage Bien-être" />
           <div className="container relative mx-auto px-4 md:px-8">
             
@@ -202,7 +202,7 @@ export default async function Home() {
         </div>
 
         {/* Contact Section - WITH SCARCITY */}
-        <section id="contact" className="py-24 relative overflow-hidden bg-night fade-y" itemScope itemType="https://schema.org/ContactPoint">
+        <section id="contact" className="py-24 relative overflow-hidden bg-night" itemScope itemType="https://schema.org/ContactPoint">
           <meta itemProp="contactType" content="Réservation Coaching et Massage" />
           <meta itemProp="areaServed" content="Var, Provence-Alpes-Côte d'Azur" />
           <meta itemProp="availableLanguage" content="French" />
