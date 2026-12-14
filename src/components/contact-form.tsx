@@ -49,7 +49,7 @@ function ContactFormContent() {
     }
     if (items.length > 0 && !selectedSlot) {
       setCheckoutError('Veuillez choisir un créneau avant de réserver.');
-      document.getElementById('slot-date')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('creneaux')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     if (hasCareServices && !womenConfirmed) {
@@ -70,6 +70,13 @@ function ContactFormContent() {
   useEffect(() => {
     if (items.length === 0) setPaymentMode('onsite');
   }, [items.length]);
+
+  // Si on arrive via un lien /#creneaux, on scrolle la section une fois affichée
+  useEffect(() => {
+    if (showSlotSection && typeof window !== 'undefined' && window.location.hash === '#creneaux') {
+      document.getElementById('creneaux')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [showSlotSection]);
 
   // Trigger Confetti on Success & Clear Cart
   useEffect(() => {
@@ -98,7 +105,7 @@ function ContactFormContent() {
       {/* Section créneaux — HORS du formulaire, masquée si aucun créneau n'est proposé */}
       {!state.success && (
         <div
-          id="slot-date"
+          id="creneaux"
           className={showSlotSection ? 'bg-slate-50 border-2 border-slate-100 rounded-2xl p-4 mb-8' : 'hidden'}
         >
           <p className="text-sm font-black text-slate-900 uppercase tracking-wider mb-3">

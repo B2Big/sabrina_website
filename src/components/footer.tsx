@@ -39,6 +39,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/#creneaux" className="text-slate-500 hover:text-training transition-colors text-sm">
+                  Créneaux disponibles
+                </Link>
+              </li>
+              <li>
                 <Link href="#massage" className="text-slate-500 hover:text-care transition-colors text-sm">
                   Massages Bien-être
                 </Link>
