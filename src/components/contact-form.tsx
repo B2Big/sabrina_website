@@ -147,6 +147,11 @@ function ContactFormContent() {
                         </div>
                     ))}
                 </div>
+                {hasCareServices && (
+                    <div className="mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-bold text-rose-700">
+                        ⚠️ Les soins à domicile sont exclusivement réservés aux femmes (le coaching reste ouvert à tous).
+                    </div>
+                )}
                 <div className="mt-4 pt-4 border-t border-slate-200">
                     <div className="flex justify-between items-center mb-4">
                         <span className="font-medium text-slate-500">Total estimé</span>

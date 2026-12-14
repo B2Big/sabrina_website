@@ -1,6 +1,7 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import { toast } from 'sonner';
 import { type Service } from '@/data/content';
 
 type CartItem = Service & { quantity: number };
@@ -26,8 +27,20 @@ function parsePrice(price: string): number {
 export function CartProvider({ children }: { children: React.ReactNode }) {
   // Panier vide à chaque chargement de page (pas de persistance)
   const [items, setItems] = useState<CartItem[]>([]);
+  const itemsRef = useRef<CartItem[]>([]);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
 
   const addToCart = useCallback((service: Service) => {
+    const already = itemsRef.current.some((i) => i.id === service.id);
+    // Alerte réglementaire : les soins à domicile sont réservés aux femmes.
+    if (!already && service.category !== 'Coaching') {
+      toast.warning(
+        'Les soins à domicile sont exclusivement réservés aux femmes (le coaching reste ouvert à toutes et à tous).',
+        { duration: 7000 }
+      );
+    }
     // Réservation = 1 séance par prestation : on n'incrémente pas la quantité
     // (sinon on facturerait N séances pour un seul créneau réservé).
     setItems((prev) =>
