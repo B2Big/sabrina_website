@@ -94,7 +94,7 @@ export function Hero() {
   return (
     <header className="relative min-h-screen flex items-center justify-center overflow-hidden bg-minimal" itemScope itemType="https://schema.org/WPHeader">
       <div className="container relative z-10 px-4 md:px-8">
-        <div className="liquid-glass rounded-3xl p-6 md:p-10 flex flex-col lg:flex-row items-center gap-12 lg:gap-24">
+        <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-24">
           
           {/* Text Content */}
           <motion.div
