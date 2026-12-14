@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Home, Dumbbell, Sparkles, BookOpen, CalendarClock, Instagram } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -13,6 +14,25 @@ type NavItem = {
 };
 
 export function MobileNav() {
+  const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  // Effets au scroll : masquer en descendant, réafficher en remontant,
+  // et densifier le verre translucide une fois la page défilée.
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 8);
+      if (Math.abs(y - lastY) > 4) {
+        setHidden(y > lastY && y > 80);
+        lastY = y;
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   // Liens ancres absolus : valides depuis n'importe quelle page (pas seulement la home)
   const NAV_ITEMS: NavItem[] = [
     { label: 'Accueil', icon: Home, href: '/' },
@@ -24,13 +44,26 @@ export function MobileNav() {
   ];
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden pb-[env(safe-area-inset-bottom)]">
-      <div className="bg-white/90 backdrop-blur-lg border-t border-slate-200 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+    <div
+      className={cn(
+        'fixed bottom-0 left-0 right-0 z-50 md:hidden pb-[env(safe-area-inset-bottom)]',
+        'transition-transform duration-300 ease-out will-change-transform',
+        hidden ? 'translate-y-full' : 'translate-y-0'
+      )}
+    >
+      <div
+        className={cn(
+          'px-4 py-3 border-t transition-all duration-300',
+          scrolled
+            ? 'bg-white/80 backdrop-blur-2xl border-slate-200/70 shadow-[0_-8px_28px_rgba(15,23,42,0.12)]'
+            : 'bg-white/50 backdrop-blur-lg border-white/30 shadow-[0_-4px_16px_rgba(0,0,0,0.04)]'
+        )}
+      >
         <nav className="flex justify-between items-center max-w-md mx-auto">
           {NAV_ITEMS.map((item) => {
             const className = cn(
-              "flex flex-1 flex-col items-center gap-1 px-1 py-2 rounded-xl transition-colors min-w-0",
-              "text-slate-400 hover:text-slate-900 active:scale-95"
+              'flex flex-1 flex-col items-center gap-1 px-1 py-2 rounded-xl transition-colors min-w-0',
+              'text-slate-400 hover:text-slate-900 active:scale-95'
             );
             const content = (
               <>
