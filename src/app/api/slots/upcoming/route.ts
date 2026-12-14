@@ -44,7 +44,12 @@ export async function GET(req: Request) {
     // Tous les créneaux proposés sur la fenêtre, filtrés par catégorie du service
     const allProposed = await prisma.availabilitySlot.findMany({
       where: {
-        AND: [{ endAt: { gte: now } }, { startAt: { lte: horizon } }],
+        AND: [
+          { endAt: { gte: now } },
+          { startAt: { lte: horizon } },
+          // Seuls les créneaux (les anciens cours collectifs ne sont plus gérés)
+          { kind: { not: 'class' } },
+        ],
       },
       select: { startAt: true, endAt: true, category: true, capacity: true, label: true, serviceId: true },
     });

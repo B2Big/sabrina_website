@@ -42,6 +42,14 @@ export function ServiceGrid({ services, latestId, theme = 'light' }: ServiceGrid
     return ordered;
   }, [services]);
 
+  const countFor = useMemo(() => {
+    const counts: Record<string, number> = { all: services.length };
+    for (const s of services) {
+      if (s.subcategory) counts[s.subcategory] = (counts[s.subcategory] ?? 0) + 1;
+    }
+    return counts;
+  }, [services]);
+
   const visible = useMemo(
     () => (selected === 'all' ? services : services.filter((s) => s.subcategory === selected)),
     [services, selected]
@@ -53,7 +61,7 @@ export function ServiceGrid({ services, latestId, theme = 'light' }: ServiceGrid
     <div>
       {present.length > 1 && (
         <div
-          className="flex flex-wrap items-center gap-2 mb-8 md:mb-10"
+          className="sticky top-3 md:top-20 z-30 mb-8 md:mb-10 flex flex-wrap items-center gap-2"
           role="tablist"
           aria-label="Filtrer les prestations par format"
         >
@@ -68,17 +76,25 @@ export function ServiceGrid({ services, latestId, theme = 'light' }: ServiceGrid
                 aria-selected={active}
                 onClick={() => setSelected(key)}
                 className={cn(
-                  'px-4 py-2 rounded-full text-xs md:text-sm font-black uppercase tracking-wider transition-colors border-2',
+                  'px-4 py-2 rounded-full text-xs md:text-sm font-black uppercase tracking-wider transition-colors border-2 whitespace-nowrap',
                   isDark
                     ? active
                       ? 'bg-white text-slate-900 border-white shadow-lg'
-                      : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20 hover:text-white'
+                      : 'bg-slate-900/80 text-white/90 border-white/20 hover:bg-slate-900 hover:text-white'
                     : active
                       ? 'bg-slate-900 text-white border-slate-900 shadow-md'
-                      : 'bg-white/70 text-slate-600 border-slate-200 hover:bg-white hover:text-slate-900'
+                      : 'bg-white/90 text-slate-600 border-slate-200 hover:bg-white hover:text-slate-900'
                 )}
               >
                 {label}
+                <span
+                  className={cn(
+                    'ml-1.5 text-[10px] font-black opacity-70',
+                    active && (isDark ? 'text-slate-500' : 'text-white/80')
+                  )}
+                >
+                  {countFor[key] ?? 0}
+                </span>
               </button>
             );
           })}

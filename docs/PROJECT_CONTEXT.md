@@ -1,6 +1,6 @@
 # Contexte du Projet Sabrina Coaching
 
-**Dernière mise à jour** : 2026-12-14
+**Dernière mise à jour** : 2026-12-14 (soir)
 **Version** : Booking complet + Outil dispo Sabrina + Planning de cours collectifs
 **Session** : 2026-12-14 (voir `docs/sessions/2026-12/SESSION_2026-12-14.md`)
 
@@ -324,6 +324,19 @@ Formulaire → Création DB → Session Stripe → Redirection paiement
 - **Token magique** : rotation effectuée, nouveau token actif en prod, ancien mort (404).
 - **Non couvert / à faire** : paiement Stripe réel E2E (webhook + emails) à tester manuellement ;
   pas de monitoring ni de tests automatisés ; bouton « payé sur place » manquant.
+
+---
+
+## 12. Mises à jour récentes (2026-12-14 soir) — Chantier réservation Phases 1–5 (prod)
+
+- **Catalogue** : `Service` + `subcategory`, `sessionsIncluded`, `bookingMode` ; `durationMinutes` éditable admin ; backfill des 23 prestations.
+- **Vitrine** : onglets de filtrage par format (compteurs, sticky) sur Coaching & Soins ; formulaire avec champ besoins/santé ; panier mixte signalé.
+- **Booking** : slots filtrés par `durationMinutes` ; `bookingMode` (`slot_onsite` bloqué en ligne, `none` sans créneau).
+- **Paiements** : webhooks durcis (montant/devise, métadonnée PI, libération immédiate) ; emails avec plage horaire + rappel besoins ; `.ics` joint + lien « Ajouter à mon agenda » (`/api/reservations/[id]/ics`).
+- **Admin mobile** : agenda du jour lisible, notes santé visibles, boutons Appeler/Annuler larges.
+- **Google Calendar** : sync bidirectionnelle complète (notes, journées entières, transaction atomique, auto-sync 10 min, scope email) — OAuth testé en local, variables restant à ajouter sur Netlify.
+- **Retrait du planning de cours** : `/dispo` et API ne gèrent plus que les créneaux (`kind='class'` masqué).
+- **Règle Git** : commit local possible, **push/déploiement uniquement sur demande explicite** (voir `AGENTS.md`).
 
 ---
 

@@ -68,7 +68,7 @@ export default async function Home() {
     .sort((a, b) => parsePriceToNumber(a.price) - parsePriceToNumber(b.price));
 
   return (
-    <div className="relative min-h-screen font-sans overflow-x-hidden text-slate-900 selection:bg-training/30 lg:cursor-none" role="main" itemScope itemType="https://schema.org/WebPage">
+    <div className="relative min-h-screen font-sans overflow-x-clip text-slate-900 selection:bg-training/30 lg:cursor-none" role="main" itemScope itemType="https://schema.org/WebPage">
       {/* H1 SEO - caché visuellement mais présent pour les bots */}
       <h1 className="sr-only absolute top-0 left-0 w-px h-px overflow-hidden" itemProp="name">
         Sab-Fit Coaching Fitness & Massage dans le Var (83) - Domicile et Cabinet
@@ -107,7 +107,7 @@ export default async function Home() {
         <AboutSection />
 
         {/* Services Section - Coaching */}
-        <section id="coaching" className="py-20 relative bg-coaching-dark rounded-t-[50%_2.5rem] -mt-12 z-10 overflow-hidden" itemScope itemType="https://schema.org/Service">
+        <section id="coaching" className="py-20 relative bg-coaching-dark rounded-t-[50%_2.5rem] -mt-12 z-10 overflow-clip" itemScope itemType="https://schema.org/Service">
           <meta itemProp="serviceType" content="Coaching Sportif" />
           <div className="container relative mx-auto px-4 md:px-8">
             
@@ -148,7 +148,7 @@ export default async function Home() {
         <PhotoMarquee />
 
         {/* Services Section - Massage */}
-        <section id="massage" className="py-20 relative bg-soin-pearl rounded-t-[50%_2.5rem] -mt-12 z-10 overflow-hidden" itemScope itemType="https://schema.org/Service">
+        <section id="massage" className="py-20 relative bg-soin-pearl rounded-t-[50%_2.5rem] -mt-12 z-10 overflow-clip" itemScope itemType="https://schema.org/Service">
           <meta itemProp="serviceType" content="Massage Bien-être" />
           <div className="container relative mx-auto px-4 md:px-8">
             

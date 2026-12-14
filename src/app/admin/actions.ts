@@ -367,7 +367,7 @@ export async function getBookingData() {
       orderBy: { dayOfWeek: 'asc' },
     }),
     prisma.availabilitySlot.findMany({
-      where: { endAt: { gte: now } },
+      where: { endAt: { gte: now }, kind: { not: 'class' } },
       orderBy: { startAt: 'asc' },
     }),
   ])

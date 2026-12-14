@@ -18,7 +18,10 @@ const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
 
-const SCOPES = ['https://www.googleapis.com/auth/calendar.events'];
+const SCOPES = [
+  'https://www.googleapis.com/auth/calendar.events',
+  'https://www.googleapis.com/auth/userinfo.email',
+];
 
 export function isGoogleCalendarConfigured(): boolean {
   return Boolean(
@@ -113,12 +116,33 @@ export async function handleGoogleAuthCallback(code: string): Promise<{ email: s
     throw new Error('Refresh token manquant (réessayez avec un compte non déjà autorisé)');
   }
 
-  // Récupérer l'email du compte connecté
-  const profileRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  const profile = await profileRes.json();
-  const email: string = profile.email || 'agenda-sabrina';
+  // Récupérer l'email du compte connecté (scope userinfo.email),
+  // sinon via l'identifiant du calendrier principal (= email du compte).
+  let email = 'agenda-sabrina';
+  try {
+    const profileRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (profileRes.ok) {
+      const profile = await profileRes.json();
+      if (profile.email) email = profile.email;
+    }
+  } catch {
+    // on tentera le fallback ci-dessous
+  }
+  if (email === 'agenda-sabrina') {
+    try {
+      const calRes = await fetch(`${GOOGLE_CALENDAR_API}/calendars/primary`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (calRes.ok) {
+        const cal = await calRes.json();
+        if (cal.id) email = cal.id;
+      }
+    } catch {
+      // garde le fallback
+    }
+  }
 
   // Upsert du token chiffré
   const expiresAt = new Date(Date.now() + expiresIn * 1000);

@@ -4,6 +4,43 @@
 
 ---
 
+## [2026-12-14 · soir] — Chantier réservation (Phases 1–5), retrait du planning & finitions UI (prod)
+
+### ✨ Catalogue & admin (Phase 1)
+- `Service` enrichi (additif) : `subcategory` (Unité/Pack/Programme/Cure/Collectif), `sessionsIncluded`, `bookingMode` (`slot` | `slot_onsite` | `none`), `durationMinutes` déjà présent.
+- Admin prestation : durée d'une séance, format, séances incluses, mode de réservation, durée affichée auto (`1h`, `5 x 1h`). Zod + `upsertService` + dashboard mis à jour.
+- Backfill durées/séances et sous-catégories sur les 23 prestations existantes.
+
+### 🧭 Vitrine & créneaux (Phase 2)
+- Onglets de filtrage par format sur les sections Coaching & Soins (compteurs, **sticky** pendant le scroll de la section). Corrigé : `overflow-x: hidden` (html/body + page) remplacé par `overflow-clip` pour permettre `position: sticky`.
+- `/api/slots/upcoming` tient compte de `durationMinutes` (privilégie les créneaux assez longs).
+- `bookingMode` géré de bout en bout : `slot_onsite` = paiement sur place uniquement (bloqué côté serveur), `none` = sans créneau.
+- Champ « Besoins spécifiques / santé / objectifs (optionnel) » dans le formulaire ; message panier mixte Coaching + Massage.
+
+### 💳 Paiements, emails & .ics (Phase 3)
+- Webhooks Stripe : vérification devise + montant (`amount_total`, sous-paiement refusé), `payment_intent_data.metadata.reservation_id` pour retrouver la résa sur `payment_intent.payment_failed`, libération immédiate (statut `annule`), suppression événement Google sur échec/expiration/remboursement/annulation admin.
+- 6 templates Resend : plage horaire complète (« de 10h00 à 11h00 ») + rappel « besoins / objectifs » sur les emails client.
+- Nouvelle route publique `/api/reservations/[id]/ics` + bouton « Ajouter à mon agenda » dans les emails client (en plus de la pièce jointe `.ics`).
+
+### 📱 Admin mobile-first (Phase 4)
+- Planning du jour : date avec année, compteur de RDV par jour, cartes chronologiques (plage horaire, statut, presta, paiement), notes santé affichées directement, boutons Appeler / Annuler ≥ 48px.
+
+### 🗓️ Google Calendar (Phase 5)
+- Écriture : événements avec nom, presta, téléphone et **notes santé** ; ajout aussi pour les réservations sur place ; suppression à l'annulation admin ; marqueur anti-boucle.
+- Lecture : événements journée entière importés, événements « libre »/Sab-Fit ignorés, remplacement atomique des indispos, **auto-sync paresseuse** (max 1×/10 min, sans casser les créneaux si panne), scope `userinfo.email`.
+- OAuth configuré et testé en local (agenda connecté, API Calendar 200).
+
+### 🧹 Retrait du planning de cours
+- `planning de cours` entièrement retiré de `/dispo` (onglets, formulaire cours, liste) ; les anciens `kind='class'` sont masqués côté client et admin. Seuls les **créneaux** restent.
+
+### 🎨 Finitions
+- Badge jaune des offres agrandi (mobile 11px / desktop 14px).
+- Carrousel « L'expertise en Action » allégé sur mobile (swipe natif, plus d'animation ni de `will-change`), desktop conservé.
+- Fallback liquid glass sur navigateurs sans réfraction SVG (iOS/Safari/Firefox/Android).
+- Modèle de `Service` documenté, rotation des mots de passe admin Supabase.
+
+---
+
 ## [2026-12-14] — Planning de cours collectifs + fiabilisation booking (prod)
 
 ### ✨ Ajouts

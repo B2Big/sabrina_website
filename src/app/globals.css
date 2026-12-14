@@ -76,7 +76,9 @@
 @layer base {
   html, body {
     max-width: 100%;
-    overflow-x: hidden;
+    /* clip (et non hidden) : empêche le scroll horizontal sans créer de conteneur
+       de défilement, ce qui préserverait position: sticky (onglets de filtres). */
+    overflow-x: clip;
   }
 
   body {
