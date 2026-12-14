@@ -568,3 +568,17 @@ img:not([loading]) {
   opacity: 0.12;
   mix-blend-mode: multiply;
 }
+
+/* Transitions douces entre sections : fondu des bords dans le fond papier */
+.fade-y {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 64px, #000 calc(100% - 64px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 64px, #000 calc(100% - 64px), transparent 100%);
+}
+.fade-top {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 64px, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 64px, #000 100%);
+}
+.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 64px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 64px), transparent 100%);
+}
