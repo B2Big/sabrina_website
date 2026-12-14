@@ -155,21 +155,21 @@
 
   /* Fonds thématiques de section + grain */
   .bg-coaching-dark {
-    background-color: #0a1836;
+    background-color: #000000;
     background-image:
       radial-gradient(1100px 560px at 10% -12%, rgba(34, 211, 238, 0.42), transparent 58%),
       radial-gradient(900px 520px at 90% 112%, rgba(79, 70, 229, 0.55), transparent 58%),
       radial-gradient(700px 420px at 55% 40%, rgba(37, 99, 235, 0.35), transparent 60%),
-      linear-gradient(155deg, #06122b 0%, #0b2a6b 45%, #241f9e 100%);
+      linear-gradient(155deg, #000000 0%, #05081a 30%, #0b2a6b 62%, #241f9e 100%);
   }
   .bg-soin-pearl {
-    background-color: #ffe9f3;
+    background-color: #f8e6f2;
     background-image:
       radial-gradient(700px 380px at 12% 8%, rgba(255, 255, 255, 0.95), transparent 58%),
       radial-gradient(700px 420px at 86% 14%, rgba(255, 196, 222, 0.95), transparent 58%),
       radial-gradient(760px 480px at 82% 96%, rgba(236, 72, 153, 0.40), transparent 58%),
-      radial-gradient(600px 360px at 30% 85%, rgba(196, 181, 253, 0.35), transparent 60%),
-      linear-gradient(155deg, #fff2f8 0%, #ffd0e6 34%, #ffb0d4 64%, #ffe0ef 100%);
+      radial-gradient(680px 420px at 28% 82%, rgba(190, 130, 196, 0.55), transparent 60%),
+      linear-gradient(155deg, #fff2f8 0%, #ffd0e6 28%, #e3aede 58%, #c99bd4 80%, #ffe0ef 100%);
   }
   .bg-coaching-dark,
   .bg-soin-pearl {
