@@ -5,7 +5,7 @@ import { Button } from './ui/button';
 import Link from 'next/link';
 import { ArrowRight, Sparkles, Activity, ChevronLeft, ChevronRight } from 'lucide-react';
 import Image from 'next/image';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 const HERO_IMAGES = [
   { src: '/img/sabrina/hero/webp/11.webp', alt: 'Sabrina en séance de coaching fitness personnalisé' },
@@ -18,21 +18,44 @@ const HERO_IMAGES = [
 const SLIDE_INTERVAL = 5000;
 
 function HeroCarousel() {
-  const [current, setCurrent] = useState(0);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const count = HERO_IMAGES.length;
+
+  const onScroll = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el || el.clientWidth === 0) return;
+    const idx = Math.min(count - 1, Math.round(el.scrollLeft / el.clientWidth));
+    setActive(idx);
+  }, [count]);
+
+  const goTo = useCallback((i: number) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' });
+  }, []);
 
   const nextSlide = useCallback(() => {
-    setCurrent((prev) => (prev + 1) % HERO_IMAGES.length);
-  }, []);
+    const el = scrollerRef.current;
+    if (!el) return;
+    const idx = Math.min(count - 1, Math.round(el.scrollLeft / el.clientWidth));
+    goTo((idx + 1) % count);
+  }, [count, goTo]);
 
   const prevSlide = useCallback(() => {
-    setCurrent((prev) => (prev - 1 + HERO_IMAGES.length) % HERO_IMAGES.length);
-  }, []);
+    const el = scrollerRef.current;
+    if (!el) return;
+    const idx = Math.min(count - 1, Math.round(el.scrollLeft / el.clientWidth));
+    goTo((idx - 1 + count) % count);
+  }, [count, goTo]);
 
+  // Défilement auto léger (scroll natif, sans re-render) — désactivé si mouvement réduit
   useEffect(() => {
     if (isPaused) return;
-    const interval = setInterval(nextSlide, SLIDE_INTERVAL);
-    return () => clearInterval(interval);
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = setInterval(nextSlide, SLIDE_INTERVAL);
+    return () => clearInterval(id);
   }, [isPaused, nextSlide]);
 
   return (
@@ -40,22 +63,29 @@ function HeroCarousel() {
       className="relative aspect-[4/5] rounded-2xl overflow-hidden"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
+      onTouchStart={() => setIsPaused(true)}
+      onTouchEnd={() => setTimeout(() => setIsPaused(false), 4000)}
     >
-      {HERO_IMAGES.map((img, i) => (
-        <Image
-          key={img.src}
-          src={img.src}
-          alt={img.alt}
-          fill
-          className={`object-cover transition-opacity duration-700 ease-in-out will-change-[opacity] ${
-            i === current ? 'opacity-100 z-[1]' : 'opacity-0 z-0'
-          }`}
-          priority={i === 0}
-          loading={i === 0 ? 'eager' : 'lazy'}
-          sizes="(max-width: 768px) 100vw, 40vw"
-          quality={80}
-        />
-      ))}
+      <div
+        ref={scrollerRef}
+        onScroll={onScroll}
+        className="flex h-full w-full overflow-x-auto snap-x snap-mandatory scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {HERO_IMAGES.map((img, i) => (
+          <div key={img.src} className="relative h-full w-full flex-shrink-0 snap-center">
+            <Image
+              src={img.src}
+              alt={img.alt}
+              fill
+              className="object-cover"
+              priority={i === 0}
+              loading={i === 0 ? 'eager' : 'lazy'}
+              sizes="(max-width: 768px) 100vw, 40vw"
+              quality={80}
+            />
+          </div>
+        ))}
+      </div>
 
       {/* Navigation flèches — desktop uniquement */}
       <button
@@ -78,9 +108,9 @@ function HeroCarousel() {
         {HERO_IMAGES.map((_, i) => (
           <button
             key={i}
-            onClick={() => setCurrent(i)}
+            onClick={() => goTo(i)}
             className={`h-2 rounded-full transition-all duration-300 ${
-              i === current ? 'bg-white w-6' : 'bg-white/50 w-2 hover:bg-white/70'
+              i === active ? 'bg-white w-6' : 'bg-white/50 w-2 hover:bg-white/70'
             }`}
             aria-label={`Aller à l'image ${i + 1}`}
           />
