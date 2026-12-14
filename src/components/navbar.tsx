@@ -42,7 +42,7 @@ export function Navbar() {
         itemScope
         itemType="https://schema.org/SiteNavigationElement"
       >
-        <div className="pointer-events-auto bg-white/80 backdrop-blur-xl border border-white/20 shadow-2xl shadow-slate-200/50 rounded-2xl px-2 py-2 flex items-center gap-2 md:gap-4 max-w-2xl w-full justify-between">
+        <div className="pointer-events-auto liquid-glass rounded-full px-2 py-2 flex items-center gap-2 md:gap-4 max-w-2xl w-full justify-between">
           
           {/* Logo Pill */}
           <Link 
@@ -56,12 +56,12 @@ export function Navbar() {
           </Link>
 
           {/* Desktop Links */}
-          <ul className="hidden md:flex items-center bg-slate-100/50 rounded-xl px-2" role="menubar">
+          <ul className="hidden md:flex items-center gap-1 px-1" role="menubar">
             {navLinks.map((link) => (
               <li key={link.name} role="none" itemProp="name">
                 <Link
                   href={link.href}
-                  className="px-5 py-2.5 text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-white rounded-xl transition-all"
+                  className="nav-glass-item px-5 py-2.5 text-sm font-semibold rounded-xl transition-all hover:brightness-110"
                   role="menuitem"
                   itemProp="url"
                 >
