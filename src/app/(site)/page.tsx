@@ -92,7 +92,7 @@ export default async function Home() {
         <AboutSection />
 
         {/* Services Section - Coaching */}
-        <section id="coaching" className="py-20 relative" itemScope itemType="https://schema.org/Service">
+        <section id="coaching" className="py-20 relative bg-coaching-dark" itemScope itemType="https://schema.org/Service">
           <meta itemProp="serviceType" content="Coaching Sportif" />
           <div className="container relative mx-auto px-4 md:px-8">
             
@@ -102,15 +102,15 @@ export default async function Home() {
                 <span className="inline-block px-4 py-1.5 rounded-full bg-training text-white font-bold text-xs uppercase tracking-widest shadow-lg shadow-training/30">
                   Performance
                 </span>
-                <h2 className="text-6xl md:text-8xl font-black text-slate-900 tracking-tighter leading-[0.9]" itemProp="name">
+                <h2 className="text-6xl md:text-8xl font-black text-white tracking-tighter leading-[0.9]" itemProp="name">
                   Coaching <br/>
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-cyan-300 to-mint">
                     Fitness Sur Mesure
                   </span>
                 </h2>
-                <p className="text-slate-600 text-lg font-medium leading-relaxed max-w-md backdrop-blur-sm bg-white/30 p-4 rounded-xl border border-white/40" itemProp="description">
+                <p className="text-slate-200 text-lg font-medium leading-relaxed max-w-md backdrop-blur-sm bg-white/10 p-4 rounded-xl border border-white/20" itemProp="description">
                   Programmes de coaching sportif personnalisés dans le Var. 
-                  <span className="block mt-2 font-bold text-slate-900">
+                  <span className="block mt-2 font-bold text-white">
                     Perte de poids, remise en forme, préparation physique.
                   </span>
                 </p>
@@ -137,7 +137,7 @@ export default async function Home() {
         <PhotoMarquee />
 
         {/* Services Section - Massage */}
-        <section id="massage" className="py-20 relative" itemScope itemType="https://schema.org/Service">
+        <section id="massage" className="py-20 relative bg-soin-pearl" itemScope itemType="https://schema.org/Service">
           <meta itemProp="serviceType" content="Massage Bien-être" />
           <div className="container relative mx-auto px-4 md:px-8">
             
