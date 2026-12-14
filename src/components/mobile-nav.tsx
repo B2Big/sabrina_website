@@ -61,12 +61,12 @@ export function MobileNav() {
           {NAV_ITEMS.map((item) => {
             const className = cn(
               'flex flex-1 flex-col items-center gap-1 px-1 py-2 rounded-xl transition-colors min-w-0',
-              'text-slate-400 hover:text-slate-900 active:scale-95'
+              'text-slate-700 hover:text-slate-900 active:scale-95'
             );
             const content = (
               <>
                 <item.icon className="w-6 h-6 shrink-0" />
-                <span className="text-[9px] font-bold uppercase tracking-tight truncate max-w-full">{item.label}</span>
+                <span className="text-[10px] font-bold uppercase tracking-tight truncate max-w-full">{item.label}</span>
               </>
             );
 
