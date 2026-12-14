@@ -35,7 +35,7 @@ export default function FaqPage() {
   };
 
   return (
-    <div className="min-h-screen paper-texture bg-[#FFFBF5]">
+    <div className="min-h-screen bg-pearl-lav">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
@@ -78,7 +78,7 @@ export default function FaqPage() {
         </div>
 
         {/* CTA */}
-        <section className="text-center bg-slate-900 text-white rounded-3xl p-8 md:p-10">
+        <section className="text-center bg-night text-white rounded-3xl p-8 md:p-10">
           <h2 className="text-2xl md:text-3xl font-black mb-3 tracking-tight">Une autre question ?</h2>
           <p className="text-slate-300 mb-6 font-medium">
             Contactez Sabrina au {CONTACT_INFO.phone} ou via le formulaire de réservation.

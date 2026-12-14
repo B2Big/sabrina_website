@@ -48,7 +48,7 @@ const itemVariants = {
 
 export function WhyChoose() {
   return (
-    <section className="py-20 md:py-28 relative overflow-hidden">
+    <section className="py-20 md:py-28 relative overflow-hidden bg-night">
       <div className="container relative mx-auto px-4 md:px-8">
         <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
           {/* Left: Content */}
@@ -60,14 +60,14 @@ export function WhyChoose() {
             variants={containerVariants}
           >
             <motion.div variants={itemVariants}>
-              <span className="inline-block px-4 py-1.5 rounded-full bg-slate-900 text-white font-bold text-xs uppercase tracking-widest shadow-lg">
+              <span className="inline-block px-4 py-1.5 rounded-full bg-white/10 text-white font-bold text-xs uppercase tracking-widest shadow-lg backdrop-blur-sm">
                 Pourquoi moi
               </span>
             </motion.div>
 
             <motion.h2
               variants={itemVariants}
-              className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter text-slate-900 mt-6 leading-[0.9]"
+              className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter text-white mt-6 leading-[0.9]"
             >
               Pourquoi{' '}
               <span className="">
@@ -78,7 +78,7 @@ export function WhyChoose() {
 
             <motion.p
               variants={itemVariants}
-              className="text-slate-600 text-lg md:text-xl font-medium leading-relaxed mt-6 max-w-xl"
+              className="text-slate-300 text-lg md:text-xl font-medium leading-relaxed mt-6 max-w-xl"
             >
               Plus qu'une coach ou une masseuse, une accompagnatrice dédiée à votre transformation physique et mentale.
             </motion.p>
@@ -86,10 +86,10 @@ export function WhyChoose() {
             {/* Stats highlight */}
             <motion.div
               variants={itemVariants}
-              className="mt-8 inline-flex items-center gap-4 bg-training/5 border-2 border-training/10 rounded-2xl px-6 py-4"
+              className="mt-8 inline-flex items-center gap-4 bg-white/10 border-2 border-white/15 backdrop-blur-sm rounded-2xl px-6 py-4"
             >
-              <span className="text-4xl md:text-5xl font-black text-training">500+</span>
-              <span className="text-slate-700 font-semibold text-sm md:text-base leading-tight">
+              <span className="text-4xl md:text-5xl font-black text-white">500+</span>
+              <span className="text-slate-200 font-semibold text-sm md:text-base leading-tight">
                 clients accompagnés<br />dans leur transformation
               </span>
             </motion.div>
@@ -106,8 +106,8 @@ export function WhyChoose() {
                     <arg.icon className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-900 text-base md:text-lg">{arg.title}</h4>
-                    <p className="text-slate-600 text-sm md:text-base leading-relaxed">{arg.desc}</p>
+                    <h4 className="font-bold text-white text-base md:text-lg">{arg.title}</h4>
+                    <p className="text-slate-300 text-sm md:text-base leading-relaxed">{arg.desc}</p>
                   </div>
                 </motion.div>
               ))}

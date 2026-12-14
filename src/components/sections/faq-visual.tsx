@@ -14,7 +14,7 @@ export function FaqVisual() {
   };
 
   return (
-    <section className="py-20 md:py-28 relative overflow-hidden">
+    <section className="py-20 md:py-28 relative overflow-hidden bg-pearl-lav">
       <div className="container relative mx-auto px-4 md:px-8">
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-20">
           {/* Left: Title + visual */}
