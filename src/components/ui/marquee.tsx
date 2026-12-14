@@ -50,7 +50,7 @@ export function Marquee({ items, children, direction = 'left', speed = 30, class
   if (isMobile && items && !children) {
     return (
       <div 
-        className={cn("relative flex items-center justify-center overflow-hidden bg-slate-900 py-6 h-[80px]", className)}
+        className={cn("relative flex items-center justify-center overflow-hidden bg-night py-6 h-[80px]", className)}
       >
         <span
           className={cn(
@@ -86,7 +86,7 @@ export function Marquee({ items, children, direction = 'left', speed = 30, class
   )) : null);
 
   return (
-    <div className={cn("relative flex overflow-hidden select-none", !children && "bg-slate-900 py-4 border-y-4 border-white shadow-2xl", className)}>
+    <div className={cn("relative flex overflow-hidden select-none", !children && "bg-night py-4 border-y-4 border-white shadow-2xl", className)}>
       
       {/* Wrapper that moves */}
       <div 
@@ -119,8 +119,8 @@ export function Marquee({ items, children, direction = 'left', speed = 30, class
       {/* VIGNETTES */}
       {!children && (
         <>
-            <div className="absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-slate-900 to-transparent z-10 hidden md:block" />
-            <div className="absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-slate-900 to-transparent z-10 hidden md:block" />
+            <div className="absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black to-transparent z-10 hidden md:block" />
+            <div className="absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-black to-transparent z-10 hidden md:block" />
         </>
       )}
 

@@ -468,3 +468,59 @@ img:not([loading]) {
 .nav-glass-item svg {
   color: #ffffff;
 }
+
+/* ============================================================
+   Fonds harmonisés : Nuit bleue (sombre) + Perle (clair), avec grain
+   ============================================================ */
+.bg-night {
+  position: relative;
+  isolation: isolate;
+  background-color: #000000;
+  background-image:
+    radial-gradient(1000px 520px at 40% 30%, rgba(34, 211, 238, 0.36), transparent 58%),
+    radial-gradient(900px 520px at 62% 72%, rgba(79, 70, 229, 0.46), transparent 58%),
+    linear-gradient(155deg, #000000 0%, #050b1a 7%, #0b2a6b 36%, #123f9e 50%, #0b2a6b 64%, #050b1a 93%, #000000 100%);
+}
+.bg-night::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-size: 140px 140px;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  opacity: 0.28;
+  mix-blend-mode: overlay;
+}
+.bg-pearl-rose {
+  position: relative;
+  isolation: isolate;
+  background-color: #fff7fa;
+  background-image:
+    radial-gradient(900px 480px at 12% 8%, rgba(255, 255, 255, 0.95), transparent 60%),
+    radial-gradient(760px 460px at 85% 20%, rgba(255, 214, 232, 0.75), transparent 60%),
+    radial-gradient(820px 520px at 88% 95%, rgba(244, 114, 182, 0.16), transparent 60%),
+    linear-gradient(160deg, #fff7fb 0%, #ffeaf3 45%, #ffe0ee 100%);
+}
+.bg-pearl-lav {
+  position: relative;
+  isolation: isolate;
+  background-color: #f8f8ff;
+  background-image:
+    radial-gradient(900px 480px at 12% 8%, rgba(255, 255, 255, 0.95), transparent 60%),
+    radial-gradient(760px 460px at 85% 20%, rgba(224, 222, 255, 0.75), transparent 60%),
+    radial-gradient(820px 520px at 88% 95%, rgba(129, 140, 248, 0.16), transparent 60%),
+    linear-gradient(160deg, #fbfbff 0%, #eef0ff 45%, #e6e9ff 100%);
+}
+.bg-pearl-rose::before,
+.bg-pearl-lav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-size: 140px 140px;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+}

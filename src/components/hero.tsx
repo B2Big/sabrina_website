@@ -96,7 +96,7 @@ export function Hero() {
   const y2 = useTransform(scrollY, [0, 500], [0, -150]);
 
   return (
-    <header className="relative min-h-screen flex items-center justify-center overflow-hidden bg-noise" itemScope itemType="https://schema.org/WPHeader">
+    <header className="relative min-h-screen flex items-center justify-center overflow-hidden bg-pearl-rose" itemScope itemType="https://schema.org/WPHeader">
       {/* Animated Floating Orbs - HIDDEN ON MOBILE */}
       <div className="hidden md:block absolute inset-0 z-0 overflow-hidden pointer-events-none">
         <motion.div 
