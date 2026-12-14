@@ -86,7 +86,7 @@ export default function AboutPage() {
             </span>
             <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900 mt-4 leading-[1.05]">
               Sabrina{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-purple-300 to-rose-300">
+              <span className="">
                 Compan
               </span>
             </h1>

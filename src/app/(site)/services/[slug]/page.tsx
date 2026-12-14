@@ -108,10 +108,6 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
     .filter((s) => s.id !== service.id && s.category === service.category)
     .slice(0, 3);
 
-  const accentGradient = isCoaching
-    ? 'from-indigo-300 via-cyan-300 to-mint'
-    : 'from-fuchsia-300 via-rose-300 to-amber-200';
-
   // JSON-LD dédié à cette page service
   const serviceJsonLd = {
     '@context': 'https://schema.org',
@@ -223,7 +219,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
 
           <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900 mt-4 leading-[1.05]">
             {service.title}{' '}
-            <span className={`text-transparent bg-clip-text bg-gradient-to-r ${accentGradient}`}>
+            <span>
               dans le Var (83)
             </span>
           </h1>

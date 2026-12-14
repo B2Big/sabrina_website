@@ -51,7 +51,7 @@ export function CoachingProcess() {
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tighter text-white mt-6 leading-[0.9]">
             Votre parcours{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-cyan-300 to-mint">
+            <span className="">
               coaching
             </span>
           </h2>

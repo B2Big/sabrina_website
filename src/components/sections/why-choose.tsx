@@ -70,7 +70,7 @@ export function WhyChoose() {
               className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter text-slate-900 mt-6 leading-[0.9]"
             >
               Pourquoi{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-cyan-300 to-mint">
+              <span className="">
                 choisir
               </span>{' '}
               Sab-Fit

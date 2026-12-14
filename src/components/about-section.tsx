@@ -63,7 +63,7 @@ export function AboutSection() {
               {/* Title & Summary */}
               <div className="flex-1 text-left">
                 <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight mb-2">
-                  Qui est <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-purple-300 to-rose-300">Sabrina</span> ?
+                  Qui est <span className="">Sabrina</span> ?
                 </h2>
                 <p className="text-slate-600 text-sm md:text-base">
                   Coach sportive diplômée d&apos;État & praticienne bien-être • 15 ans d&apos;expérience

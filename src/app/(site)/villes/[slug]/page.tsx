@@ -129,7 +129,7 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
           </span>
           <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900 mt-4 leading-[1.05]">
             {city.h1}{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-cyan-300 to-mint">
+            <span className="">
               à domicile
             </span>
           </h1>

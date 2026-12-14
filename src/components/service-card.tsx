@@ -118,7 +118,7 @@ export function ServiceCard({ service, index }: ServiceCardProps) {
 
         <div className="relative z-10 space-y-1 md:space-y-2 mb-2 md:mb-3 lg:mb-4">
             <Link href={`/services/${slugify(service.title)}`} className="block">
-              <h3 className="text-base md:text-xl lg:text-2xl font-black text-slate-900 leading-tight line-clamp-2 md:line-clamp-none group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-slate-900 group-hover:to-slate-600 transition-all hover:underline underline-offset-4 decoration-slate-300">
+              <h3 className="text-base md:text-xl lg:text-2xl font-black text-slate-900 leading-tight line-clamp-2 md:line-clamp-none  transition-all hover:underline underline-offset-4 decoration-slate-300">
                 {service.title}
               </h3>
             </Link>
