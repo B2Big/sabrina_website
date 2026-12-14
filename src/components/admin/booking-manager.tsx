@@ -16,7 +16,9 @@ type BookingReservation = {
   id: string;
   status: string;
   customerName: string;
+  customerEmail?: string;
   customerPhone: string;
+  message?: string | null;
   serviceTitle: string;
   totalAmount: number;
   paymentMethod: string;
@@ -48,7 +50,7 @@ function dayKeyOf(date: Date): string {
 }
 
 function dayLabelOf(date: Date): string {
-  return date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
+  return date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
 }
 
 function timeOf(iso: string): string {
@@ -156,7 +158,9 @@ export function BookingManager() {
   targetDate.setDate(targetDate.getDate() + dayOffset);
   const targetKey = dayKeyOf(targetDate);
 
-  const dayReservations = reservations.filter((r) => r.startAt && dayKeyOf(new Date(r.startAt)) === targetKey);
+  const dayReservations = reservations
+    .filter((r) => r.startAt && dayKeyOf(new Date(r.startAt)) === targetKey)
+    .sort((a, b) => new Date(a.startAt!).getTime() - new Date(b.startAt!).getTime());
   const dayUnavailabilities = unavailabilities.filter(
     (u) => dayKeyOf(new Date(u.startAt)) === targetKey || dayKeyOf(new Date(u.endAt)) === targetKey
   );
@@ -303,19 +307,21 @@ export function BookingManager() {
 
       {/* ==== 1. SÉLECTEUR DE JOUR ==== */}
       <div>
-        <h3 className="font-black text-slate-900 mb-3 flex items-center gap-2">
-          <Calendar className="w-5 h-5 text-blue-500" />
-          Agenda — {dayLabelOf(targetDate)}
+        <h3 className="font-black text-slate-900 mb-3 flex items-center gap-2 text-base">
+          <Calendar className="w-5 h-5 text-blue-500 shrink-0" />
+          Planning — {dayLabelOf(targetDate)}
         </h3>
         <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
           {[0, 1, 2, 3, 4, 5, 6].map((offset) => {
             const d = new Date();
             d.setDate(d.getDate() + offset);
+            const dKey = dayKeyOf(d);
+            const count = reservations.filter((r) => r.startAt && dayKeyOf(new Date(r.startAt)) === dKey).length;
             return (
               <button
                 key={offset}
                 onClick={() => setDayOffset(offset)}
-                className={`min-w-[64px] px-3 py-3 rounded-xl text-center transition-all border-2 ${
+                className={`relative min-w-[64px] min-h-[64px] px-3 py-3 rounded-xl text-center transition-all border-2 ${
                   dayOffset === offset
                     ? 'bg-slate-900 text-white border-slate-900 shadow-lg'
                     : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
@@ -323,6 +329,15 @@ export function BookingManager() {
               >
                 <span className="block text-[10px] font-bold uppercase">{offset === 0 ? "Auj." : DAY_LABELS_SHORT[d.getDay()]}</span>
                 <span className="block text-lg font-black leading-tight">{d.getDate()}</span>
+                {count > 0 && (
+                  <span
+                    className={`absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black flex items-center justify-center ${
+                      dayOffset === offset ? 'bg-white text-slate-900' : 'bg-emerald-500 text-white'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -342,37 +357,54 @@ export function BookingManager() {
               const status = STATUS_LABELS[r.status] ?? { label: r.status, className: 'bg-slate-100 text-slate-700' };
               return (
                 <div key={r.id} className="bg-white border-2 border-slate-200 rounded-2xl p-4 shadow-sm">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-lg font-black text-slate-900">
-                          {r.startAt ? timeOf(r.startAt) : '—'}
-                        </span>
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${status.className}`}>
-                          {status.label}
-                        </span>
-                      </div>
-                      <p className="font-bold text-slate-800 mt-1">{r.customerName}</p>
-                      <p className="text-sm text-slate-500">{r.serviceTitle}</p>
-                      <p className="text-sm font-black text-slate-700 mt-0.5">{r.totalAmount} € · {r.paymentMethod === 'stripe' ? 'en ligne' : 'sur place'}</p>
+                  {/* En-tête : heure plage + statut */}
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-xl font-black text-slate-900 flex items-center gap-1.5">
+                      <Clock className="w-4 h-4 text-slate-400" />
+                      {r.startAt ? timeOf(r.startAt) : '—'}
+                      {r.endAt ? ` – ${timeOf(r.endAt)}` : ''}
+                    </span>
+                    <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${status.className}`}>
+                      {status.label}
+                    </span>
+                  </div>
+
+                  {/* Infos client */}
+                  <p className="font-black text-slate-900 text-lg mt-2 leading-tight">{r.customerName}</p>
+                  <p className="text-sm text-slate-600 font-medium mt-0.5">{r.serviceTitle}</p>
+                  <p className="text-sm font-black text-slate-700 mt-1">
+                    {r.totalAmount} € · {r.paymentMethod === 'stripe' ? 'payé en ligne' : 'paiement sur place'}
+                  </p>
+
+                  {/* Notes besoins / santé / objectifs — affichage immédiat */}
+                  {r.message && r.message.trim() && (
+                    <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-amber-700 mb-1">
+                        Besoins / santé / objectifs
+                      </p>
+                      <p className="text-sm text-amber-900 font-medium whitespace-pre-wrap leading-relaxed">
+                        {r.message.trim()}
+                      </p>
                     </div>
-                    <div className="flex flex-col gap-2 shrink-0">
-                      <a
-                        href={`tel:${r.customerPhone.replace(/\s/g, '')}`}
-                        className="flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-emerald-500 text-white font-black text-sm shadow-lg shadow-emerald-200 hover:bg-emerald-600 transition-colors"
-                      >
-                        <Phone className="w-4 h-4" />
-                        Appeler
-                      </a>
-                      <button
-                        onClick={() => cancel(r.id)}
-                        disabled={busy === r.id}
-                        className="flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-red-50 text-red-600 font-bold text-sm border border-red-200 hover:bg-red-100 transition-colors disabled:opacity-50"
-                      >
-                        {busy === r.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
-                        Annuler
-                      </button>
-                    </div>
+                  )}
+
+                  {/* Actions rapides : 2 boutons larges (44px+) */}
+                  <div className="grid grid-cols-2 gap-2 mt-4">
+                    <a
+                      href={`tel:${r.customerPhone.replace(/[^0-9+]/g, '')}`}
+                      className="flex items-center justify-center gap-1.5 min-h-[48px] px-3 rounded-xl bg-emerald-500 text-white font-black text-sm shadow-lg shadow-emerald-200 hover:bg-emerald-600 transition-colors"
+                    >
+                      <Phone className="w-4 h-4" />
+                      Appeler
+                    </a>
+                    <button
+                      onClick={() => cancel(r.id)}
+                      disabled={busy === r.id}
+                      className="flex items-center justify-center gap-1.5 min-h-[48px] px-3 rounded-xl bg-red-50 text-red-600 font-bold text-sm border border-red-200 hover:bg-red-100 transition-colors disabled:opacity-50"
+                    >
+                      {busy === r.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
+                      Annuler
+                    </button>
                   </div>
                 </div>
               );
