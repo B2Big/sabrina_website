@@ -55,7 +55,7 @@ synchronisation de l'agenda Google de Sabrina avec le système de réservation.
 3. Type d'application : **Application Web**
 4. Nom : `Sab-Fit Web`
 5. **URI de redirection autorisés** — ajouter LES DEUX :
-   - `https://www.sab-fit.com/api/admin/google-calendar/callback` (production)
+   - `https://sab-fit.com/api/admin/google-calendar/callback` (production — doit correspondre exactement à `NEXT_PUBLIC_URL` + `/api/admin/google-calendar/callback`, donc domaine apex sans `www`)
    - `http://localhost:3000/api/admin/google-calendar/callback` (développement local)
 6. Cliquer **Créer**
 
