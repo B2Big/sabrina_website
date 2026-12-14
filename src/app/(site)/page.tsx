@@ -51,8 +51,12 @@ export default async function Home() {
       }) as Service[];
   }
 
-  const coachingServices = services.filter((s) => s.category === "Coaching");
-  const massageServices = services.filter((s) => s.category === "Massages" || s.category === "Cures");
+  const coachingServices = services
+    .filter((s) => s.category === "Coaching")
+    .sort((a, b) => parsePriceToNumber(a.price) - parsePriceToNumber(b.price));
+  const massageServices = services
+    .filter((s) => s.category === "Massages" || s.category === "Cures")
+    .sort((a, b) => parsePriceToNumber(a.price) - parsePriceToNumber(b.price));
 
   return (
     <div className="relative min-h-screen font-sans overflow-x-hidden text-slate-900 selection:bg-training/30 lg:cursor-none" role="main" itemScope itemType="https://schema.org/WebPage">

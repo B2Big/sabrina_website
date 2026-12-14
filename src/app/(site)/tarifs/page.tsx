@@ -37,8 +37,12 @@ export default async function TarifsPage() {
     };
   });
 
-  const coaching = withPrices.filter((s) => s.category === 'Coaching');
-  const massage = withPrices.filter((s) => s.category !== 'Coaching');
+  const coaching = withPrices
+    .filter((s) => s.category === 'Coaching')
+    .sort((a, b) => a.effectivePrice - b.effectivePrice);
+  const massage = withPrices
+    .filter((s) => s.category !== 'Coaching')
+    .sort((a, b) => a.effectivePrice - b.effectivePrice);
 
   const tariffJsonLd = {
     '@context': 'https://schema.org',
