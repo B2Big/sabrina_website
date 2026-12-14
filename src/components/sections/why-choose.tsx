@@ -124,14 +124,6 @@ export function WhyChoose() {
           >
             <div className="relative">
               <AbstractShape type="training" />
-              {/* Floating badge */}
-              <motion.div
-                className="absolute -bottom-4 -right-4 bg-care text-white px-5 py-3 rounded-2xl shadow-xl font-bold text-sm"
-                animate={{ y: [0, -6, 0] }}
-                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-              >
-                Var (83)
-              </motion.div>
             </div>
           </motion.div>
         </div>
