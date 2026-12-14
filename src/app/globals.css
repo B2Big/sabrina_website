@@ -28,7 +28,7 @@
   --color-accent-peach: #FBBF24;
 
   /* Hand-drawn feel */
-  --radius-sketch: 1.5rem;
+  --radius-sketch: 0.5rem;
   --shadow-sketch: 3px 4px 0px 0px rgba(45, 42, 38, 0.12);
   --border-sketch: 2px solid rgba(45, 42, 38, 0.15);
 }
@@ -60,6 +60,17 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-hand: var(--font-hand), 'Comic Sans MS', 'Chalkboard SE', cursive;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Rayons réduits (style « minimum de border radius ») */
+@theme {
+  --radius-sm: 0.125rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.5rem;
+  --radius-4xl: 0.5rem;
 }
 
 @layer base {

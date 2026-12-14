@@ -66,7 +66,7 @@ export function PhotoMarquee() {
         <div className="flex overflow-hidden select-none" aria-hidden="true">
           <div className="flex flex-nowrap gap-8 pr-8 will-change-transform marquee-track marquee-left">
             {[...ROW1_IMAGES, ...ROW1_IMAGES].map((image, i) => (
-              <div key={`r1-${i}`} className="relative w-[280px] md:w-[400px] flex-shrink-0 aspect-[4/5] rounded-[2rem] overflow-hidden shadow-lg">
+              <div key={`r1-${i}`} className="relative w-[280px] md:w-[400px] flex-shrink-0 aspect-[4/5] rounded-2xl overflow-hidden shadow-lg">
                 <Image
                   src={image.src}
                   alt={image.alt}
@@ -84,7 +84,7 @@ export function PhotoMarquee() {
         <div className="flex overflow-hidden select-none" aria-hidden="true">
           <div className="flex flex-nowrap gap-8 pr-8 will-change-transform marquee-track marquee-right">
             {[...ROW2_IMAGES, ...ROW2_IMAGES].map((image, i) => (
-              <div key={`r2-${i}`} className="relative w-[240px] md:w-[320px] flex-shrink-0 aspect-[1/1] rounded-[2rem] overflow-hidden shadow-lg">
+              <div key={`r2-${i}`} className="relative w-[240px] md:w-[320px] flex-shrink-0 aspect-[1/1] rounded-2xl overflow-hidden shadow-lg">
                 <Image
                   src={image.src}
                   alt={image.alt}

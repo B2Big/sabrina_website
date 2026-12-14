@@ -64,7 +64,7 @@ function SuccessContent() {
 
   return (
     <div className="min-h-screen bg-stone-50 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-[2.5rem] shadow-2xl p-8 md:p-12 text-center border border-slate-100">
+      <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl p-8 md:p-12 text-center border border-slate-100">
         <div className="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner">
           <CheckCircle2 className="w-10 h-10 text-green-600" />
         </div>

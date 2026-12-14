@@ -145,7 +145,7 @@ function ContactFormContent() {
             variant="outline" 
             onClick={() => window.location.reload()}
             type="button"
-            className="rounded-full px-8"
+            className="rounded-lg px-8"
           >
             Nouvelle réservation
           </Button>

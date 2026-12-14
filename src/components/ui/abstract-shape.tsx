@@ -10,7 +10,7 @@ export function AbstractShape({ type }: { type: 'training' | 'care' }) {
         <motion.div
           animate={{ rotateY: 360, rotateX: 15 }}
           transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-          className="w-48 h-48 md:w-64 md:h-64 mx-auto bg-gradient-to-tr from-training to-accent-mint rounded-[2rem] shadow-[0_0_60px_rgba(59,130,246,0.5)] opacity-90"
+          className="w-48 h-48 md:w-64 md:h-64 mx-auto bg-gradient-to-tr from-training to-accent-mint rounded-2xl shadow-[0_0_60px_rgba(59,130,246,0.5)] opacity-90"
           style={{ transformStyle: 'preserve-3d' }}
         />
         <div className="absolute inset-0 flex items-center justify-center">
