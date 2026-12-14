@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Comic_Neue } from "next/font/google";
+import { Inter, Comic_Neue, Dancing_Script } from "next/font/google";
 import "./globals.css";
 import { AppShell } from "@/components/app-shell";
 import { CartProvider } from "@/context/cart-context";
@@ -16,6 +16,14 @@ const inter = Inter({
 const comicNeue = Comic_Neue({
   subsets: ["latin"],
   variable: "--font-hand",
+  weight: ["400", "700"],
+  display: 'swap',
+  preload: true,
+});
+
+const dancingScript = Dancing_Script({
+  subsets: ["latin"],
+  variable: "--font-script",
   weight: ["400", "700"],
   display: 'swap',
   preload: true,
@@ -108,7 +116,7 @@ export default function RootLayout({
       </head>
       <body 
         suppressHydrationWarning={true} 
-        className={`${inter.variable} ${comicNeue.variable} font-sans antialiased paper-texture text-stone-900`}
+        className={`${inter.variable} ${comicNeue.variable} ${dancingScript.variable} font-sans antialiased paper-texture text-stone-900`}
       >
         <CartProvider>
           {children}

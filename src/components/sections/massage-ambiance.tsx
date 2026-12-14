@@ -67,7 +67,7 @@ export function MassageAmbiance() {
               Détente · Réservé aux femmes
             </span>
 
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tighter text-slate-900 mt-6 leading-[0.9]">
+            <h2 className="text-4xl md:text-5xl lg:text-6xl font-script font-bold text-slate-900 mt-6 leading-[0.95]">
               Un moment rien que{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-300 via-rose-300 to-amber-200">
                 pour vous

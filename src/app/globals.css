@@ -103,6 +103,10 @@
     font-family: var(--font-hand);
   }
 
+  .font-script {
+    font-family: var(--font-script), cursive;
+  }
+
   .sketch-border {
     border: var(--border-sketch);
     border-radius: var(--radius-sketch);

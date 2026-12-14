@@ -147,7 +147,7 @@ export default async function Home() {
                 <span className="inline-block px-4 py-1.5 rounded-full bg-care text-white font-bold text-xs uppercase tracking-widest shadow-lg shadow-care/30">
                   Self Care · Réservé aux femmes
                 </span>
-                <h2 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-slate-900 tracking-tighter leading-[0.9]" itemProp="name">
+                <h2 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-script font-bold text-slate-900 leading-[0.95]" itemProp="name">
                   Massage & <br/>
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-300 via-rose-300 to-amber-200">
                     Récupération Sportive
