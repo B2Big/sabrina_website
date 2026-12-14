@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Home, Dumbbell, Sparkles, BookOpen, CalendarClock, Instagram } from 'lucide-react';
-import Link from 'next/link';
+import { Home, Dumbbell, Sparkles, CalendarClock, Instagram } from 'lucide-react';import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { CONTACT_INFO } from '@/data/content';
 
@@ -31,7 +30,6 @@ export function MobileNav() {
     { label: 'Coaching', icon: Dumbbell, href: '/#coaching' },
     { label: 'Massage', icon: Sparkles, href: '/#massage' },
     { label: 'Créneaux', icon: CalendarClock, href: '/#creneaux' },
-    { label: 'Blog', icon: BookOpen, href: '/blog' },
     { label: 'Instagram', icon: Instagram, href: CONTACT_INFO.instagram, external: true },
   ];
 
