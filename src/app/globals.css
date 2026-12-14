@@ -172,6 +172,9 @@
   .bg-coaching-dark {
     background-color: #000000;
     background-image:
+      radial-gradient(520px 320px at 78% 14%, rgba(255, 255, 255, 0.32), transparent 62%),
+      radial-gradient(900px 420px at 50% -8%, rgba(255, 255, 255, 0.16), transparent 62%),
+      radial-gradient(420px 260px at 18% 82%, rgba(255, 255, 255, 0.10), transparent 60%),
       radial-gradient(1100px 560px at 10% -12%, rgba(34, 211, 238, 0.42), transparent 58%),
       radial-gradient(900px 520px at 90% 112%, rgba(79, 70, 229, 0.55), transparent 58%),
       radial-gradient(700px 420px at 55% 40%, rgba(37, 99, 235, 0.35), transparent 60%),
