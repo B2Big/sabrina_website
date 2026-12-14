@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Button } from './ui/button';
 import Link from 'next/link';
 import { ArrowRight, Sparkles, Activity, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -91,34 +91,8 @@ function HeroCarousel() {
 }
 
 export function Hero() {
-  const { scrollY } = useScroll();
-  const y1 = useTransform(scrollY, [0, 500], [0, 200]);
-  const y2 = useTransform(scrollY, [0, 500], [0, -150]);
-
   return (
-    <header className="relative min-h-screen flex items-center justify-center overflow-hidden bg-aurora" itemScope itemType="https://schema.org/WPHeader">
-      {/* Animated Floating Orbs - HIDDEN ON MOBILE */}
-      <div className="hidden md:block absolute inset-0 z-0 overflow-hidden pointer-events-none">
-        <motion.div 
-          style={{ y: y1 }}
-          animate={{ 
-            scale: [1, 1.2, 1],
-            rotate: [0, 90, 0],
-          }}
-          transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-          className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-gradient-to-br from-training/40 to-accent-mint/30 rounded-full blur-[80px]" 
-        />
-        <motion.div 
-          style={{ y: y2 }}
-          animate={{ 
-            scale: [1, 1.1, 1],
-            x: [0, 50, 0],
-          }}
-          transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute bottom-[-10%] right-[-10%] w-[60vw] h-[60vw] bg-gradient-to-tl from-care/40 to-accent-peach/30 rounded-full blur-[80px]" 
-        />
-      </div>
-
+    <header className="relative min-h-screen flex items-center justify-center overflow-hidden bg-minimal" itemScope itemType="https://schema.org/WPHeader">
       <div className="container relative z-10 px-4 md:px-8">
         <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-24">
           
@@ -143,10 +117,6 @@ export function Hero() {
               transition={{ delay: 0.2 }}
               className="inline-flex items-center gap-3 px-6 py-2 rounded-full bg-white/80 border border-slate-200 shadow-lg backdrop-blur-md"
             >
-              <div className="flex -space-x-2">
-                <div className="w-6 h-6 rounded-full bg-training border-2 border-white" />
-                <div className="w-6 h-6 rounded-full bg-care border-2 border-white" />
-              </div>
               <span className="text-slate-800 font-bold text-sm tracking-wide uppercase">
                 Sabrina • Coach & Praticienne
               </span>
@@ -154,7 +124,7 @@ export function Hero() {
 
             {/* Main Title - Visuel H1 mais sémantiquement H2 car H1 unique dans page.tsx */}
             <h2 className="text-6xl md:text-8xl lg:text-9xl font-black tracking-tighter text-slate-900 leading-[0.9]" itemProp="headline">
-              <span className="block hover:text-training transition-colors duration-500 cursor-default">BOOST</span>
+              <span className="block cursor-default">BOOST</span>
               <span className="block  italic">
                 & Balance
               </span>
@@ -162,18 +132,18 @@ export function Hero() {
 
             <p className="text-xl md:text-2xl text-slate-600 font-medium leading-relaxed max-w-2xl" itemProp="description">
               Coaching fitness personnalisé et massages bien-être dans le Var (83). 
-              L&apos;alliance parfaite entre l&apos;intensité du <span className="text-training font-bold">sport</span> et la douceur du <span className="text-care font-bold">soin</span>.
+              L&apos;alliance parfaite entre l&apos;intensité du <span className="font-bold text-slate-900">sport</span> et la douceur du <span className="font-bold text-slate-900">soin</span>.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-6 pt-8">
-              <Button variant="training" size="lg" className="h-16 px-10 text-xl rounded-2xl w-full sm:w-auto hover:scale-105 transition-transform shadow-xl shadow-training/20" asChild>
+              <Button variant="default" size="lg" className="h-16 px-10 text-xl rounded-2xl w-full sm:w-auto hover:scale-105 transition-transform shadow-xl shadow-slate-900/20" asChild>
                 <Link href="#coaching">
                   <Activity className="mr-2 w-6 h-6" />
                   Training
                 </Link>
               </Button>
 
-              <Button variant="care" size="lg" className="h-16 px-10 text-xl rounded-2xl w-full sm:w-auto hover:scale-105 transition-transform shadow-xl shadow-care/20" asChild>
+              <Button variant="outline" size="lg" className="h-16 px-10 text-xl rounded-2xl w-full sm:w-auto hover:scale-105 transition-transform border-2 border-slate-300 text-slate-900 hover:bg-slate-100" asChild>
                 <Link href="#massage">
                   <Sparkles className="mr-2 w-6 h-6" />
                   Self Care
@@ -204,7 +174,7 @@ export function Hero() {
             </div>
 
             {/* Floating decoration */}
-            <div className="absolute -bottom-6 -right-6 bg-training text-white p-6 rounded-3xl shadow-2xl z-20 hidden md:block animate-bounce">
+            <div className="absolute -bottom-6 -right-6 bg-slate-900 text-white p-6 rounded-3xl shadow-2xl z-20 hidden md:block animate-bounce">
               <span className="text-3xl font-black italic">Var (83)</span>
             </div>
           </motion.div>
