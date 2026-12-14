@@ -325,6 +325,14 @@
   to   { transform: translateX(0); }
 }
 
+/* Mobile : pas d'animation continue (trop lourde sur certains téléphones),
+   le marquee passe en défilement natif au swipe (scroll-snap) */
+@media (max-width: 767px) {
+  .marquee-track {
+    animation: none !important;
+  }
+}
+
 /* Animations d'entrée (remplacement du plugin tailwindcss-animate, non installé) */
 @keyframes enter {
   from { opacity: 0; transform: translateY(12px) scale(0.97); }
@@ -427,6 +435,12 @@ img:not([loading]) {
     inset 0 1px 0.5px rgba(255, 255, 255, 0.95),
     inset 0 -1px 1px rgba(0, 0, 0, 0.18),
     0 10px 28px rgba(15, 23, 42, 0.28);
+}
+/* Navigateurs sans réfraction SVG dans backdrop-filter (iOS Safari, Safari, Firefox) :
+   verre dépoli léger en remplacement pour garder l'effet vitré */
+.glass-fallback .liquid-glass {
+  -webkit-backdrop-filter: blur(6px) saturate(160%);
+  backdrop-filter: blur(6px) saturate(160%);
 }
 .liquid-glass.is-scrolled {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.12) 100%);

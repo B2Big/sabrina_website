@@ -152,7 +152,7 @@ export function ServiceCard({ service, index, isNew }: ServiceCardProps) {
 
         {/* Description */}
         {service.note && (
-          <div className="relative z-10 mb-2 md:mb-3 lg:mb-4 px-2 md:px-3 py-1 md:py-2 bg-amber-50 border border-amber-200 md:border-2 rounded-lg md:rounded-xl text-amber-900 text-[8px] md:text-xs font-black flex items-center gap-1.5 md:gap-2 shadow-sm">
+          <div className="relative z-10 mb-2 md:mb-3 lg:mb-4 px-2.5 md:px-3 py-1.5 md:py-2 bg-amber-50 border border-amber-200 md:border-2 rounded-lg md:rounded-xl text-amber-900 text-[11px] md:text-sm font-black flex items-center gap-1.5 md:gap-2 shadow-sm">
              <span>{service.note}</span>
           </div>
         )}

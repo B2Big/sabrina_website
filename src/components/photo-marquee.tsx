@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
 
 // 🏋️ Images Coaching / Sport (optimisées WebP)
 const SPORT_IMAGES = [
@@ -44,12 +45,21 @@ const ROW2_IMAGES = [
   MASSAGE_IMAGES[1], SPORT_IMAGES[1], PORTRAIT_IMAGES[3],
 ];
 
+const SCROLL_CLASSES =
+  'flex overflow-x-auto md:overflow-hidden snap-x snap-mandatory scroll-px-4 select-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden';
+
 /**
- * Marquee photo — défilement en animation CSS pure (compositeur GPU).
- * Remplace l'ancienne version framer-motion qui créait 24 listeners de scroll
- * (un useScroll + useSpring par image) : plus aucun travail JS par frame.
+ * Marquee photo.
+ * - Desktop : défilement en animation CSS pure (compositeur GPU, zéro JS par frame).
+ * - Mobile : pas d'animation continue (trop lourde sur certains téléphones) →
+ *   simple défilement natif au swipe (scroll-snap), une seule copie des images,
+ *   aucun calque `will-change` géant.
+ * Remplace l'ancienne version framer-motion qui créait 24 listeners de scroll.
  */
 export function PhotoMarquee() {
+  const row1 = [...ROW1_IMAGES, ...ROW1_IMAGES];
+  const row2 = [...ROW2_IMAGES, ...ROW2_IMAGES];
+
   return (
     <section className="py-24 overflow-hidden bg-white">
       <div className="container mx-auto px-4 mb-16">
@@ -62,17 +72,24 @@ export function PhotoMarquee() {
       </div>
 
       <div className="flex flex-col gap-8">
-        {/* Rangée 1 - défilement vers la gauche */}
-        <div className="flex overflow-hidden select-none" aria-hidden="true">
-          <div className="flex flex-nowrap gap-8 pr-8 will-change-transform marquee-track marquee-left">
-            {[...ROW1_IMAGES, ...ROW1_IMAGES].map((image, i) => (
-              <div key={`r1-${i}`} className="relative w-[280px] md:w-[400px] flex-shrink-0 aspect-[4/5] rounded-2xl overflow-hidden shadow-lg">
+        {/* Rangée 1 - défilement vers la gauche (desktop) / swipe (mobile) */}
+        <div className={SCROLL_CLASSES} aria-hidden="true">
+          <div className="flex flex-nowrap gap-4 px-4 md:gap-8 md:px-0 md:pr-8 md:will-change-transform marquee-track marquee-left">
+            {row1.map((image, i) => (
+              <div
+                key={`r1-${i}`}
+                className={cn(
+                  'relative w-[240px] md:w-[400px] flex-shrink-0 aspect-[4/5] rounded-2xl overflow-hidden shadow-lg snap-center md:snap-align-none',
+                  i >= ROW1_IMAGES.length && 'hidden md:block'
+                )}
+              >
                 <Image
                   src={image.src}
                   alt={image.alt}
                   fill
                   loading="lazy"
-                  sizes="(max-width: 768px) 280px, 400px"
+                  decoding="async"
+                  sizes="(max-width: 768px) 240px, 400px"
                   className="object-cover"
                 />
               </div>
@@ -80,17 +97,24 @@ export function PhotoMarquee() {
           </div>
         </div>
 
-        {/* Rangée 2 - défilement vers la droite */}
-        <div className="flex overflow-hidden select-none" aria-hidden="true">
-          <div className="flex flex-nowrap gap-8 pr-8 will-change-transform marquee-track marquee-right">
-            {[...ROW2_IMAGES, ...ROW2_IMAGES].map((image, i) => (
-              <div key={`r2-${i}`} className="relative w-[240px] md:w-[320px] flex-shrink-0 aspect-[1/1] rounded-2xl overflow-hidden shadow-lg">
+        {/* Rangée 2 - défilement vers la droite (desktop) / swipe (mobile) */}
+        <div className={SCROLL_CLASSES} aria-hidden="true">
+          <div className="flex flex-nowrap gap-4 px-4 md:gap-8 md:px-0 md:pr-8 md:will-change-transform marquee-track marquee-right">
+            {row2.map((image, i) => (
+              <div
+                key={`r2-${i}`}
+                className={cn(
+                  'relative w-[200px] md:w-[320px] flex-shrink-0 aspect-[1/1] rounded-2xl overflow-hidden shadow-lg snap-center md:snap-align-none',
+                  i >= ROW2_IMAGES.length && 'hidden md:block'
+                )}
+              >
                 <Image
                   src={image.src}
                   alt={image.alt}
                   fill
                   loading="lazy"
-                  sizes="(max-width: 768px) 240px, 320px"
+                  decoding="async"
+                  sizes="(max-width: 768px) 200px, 320px"
                   className="object-cover"
                 />
               </div>

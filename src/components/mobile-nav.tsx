@@ -24,6 +24,23 @@ export function MobileNav() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Détection des navigateurs qui ne savent pas déformer le backdrop via un filtre SVG
+  // (iOS Safari, Safari macOS, Firefox). Sur ceux-ci, on remplace la réfraction par
+  // un verre dépoli classique (backdrop-filter blur), qui reste lisible et fluide.
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    const isIOS =
+      /iPad|iPhone|iPod/.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isFirefox = /Firefox|FxiOS/.test(ua);
+    const isSafari = /Safari/.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Android/.test(ua);
+    const isAndroid = /Android/.test(ua);
+    if (isIOS || isFirefox || isSafari || isAndroid) {
+      document.documentElement.classList.add('glass-fallback');
+    }
+    return () => document.documentElement.classList.remove('glass-fallback');
+  }, []);
+
   // Liens ancres absolus : valides depuis n'importe quelle page (pas seulement la home)
   const NAV_ITEMS: NavItem[] = [
     { label: 'Accueil', icon: Home, href: '/' },
@@ -34,17 +51,17 @@ export function MobileNav() {
   ];
 
   return (
-    <>
-    {/* Filtre SVG : déformation du contenu derrière la barre (réfraction liquid glass) */}
-    <svg aria-hidden="true" width="0" height="0" style={{ position: 'absolute' }}>
-      <defs>
-        <filter id="liquid-glass-distort" x="-20%" y="-30%" width="140%" height="160%" colorInterpolationFilters="sRGB">
-          <feTurbulence type="fractalNoise" baseFrequency="0.012 0.024" numOctaves="1" seed="8" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="28" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </defs>
-    </svg>
     <div className="fixed inset-x-0 bottom-0 z-50 md:hidden px-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+      {/* Filtre SVG : déformation du contenu derrière la barre (réfraction liquid glass).
+          Placé dans le conteneur fixe pour rester toujours dans le viewport. */}
+      <svg aria-hidden="true" width="0" height="0" className="absolute pointer-events-none">
+        <defs>
+          <filter id="liquid-glass-distort" x="-20%" y="-30%" width="140%" height="160%" colorInterpolationFilters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.012 0.024" numOctaves="1" seed="8" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="28" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>
       <div
         className={cn(
           'liquid-glass max-w-lg mx-auto px-5 py-1.5 rounded-full transition-all duration-300',
@@ -88,6 +105,5 @@ export function MobileNav() {
         </nav>
       </div>
     </div>
-    </>
   );
 }
