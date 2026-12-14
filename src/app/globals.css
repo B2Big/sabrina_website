@@ -552,13 +552,13 @@ img:not([loading]) {
 .bg-minimal {
   position: relative;
   isolation: isolate;
-  background-color: #faf8f5;
+  background-color: #f2f0eb;
   background-image:
-    radial-gradient(1000px 520px at 20% 8%, rgba(255, 255, 255, 0.95), transparent 60%),
-    radial-gradient(820px 440px at 82% 14%, rgba(255, 255, 255, 0.75), transparent 60%),
-    linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, 0.55) 47%, transparent 57%),
-    radial-gradient(720px 420px at 78% 102%, rgba(255, 255, 255, 0.55), transparent 60%),
-    linear-gradient(160deg, #fdfcf9 0%, #f6f4ef 50%, #eeece6 100%);
+    radial-gradient(900px 480px at 18% 0%, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.55) 30%, transparent 62%),
+    linear-gradient(115deg, transparent 34%, rgba(255, 255, 255, 0.85) 46%, rgba(255, 255, 255, 0.25) 50%, transparent 58%),
+    linear-gradient(295deg, transparent 40%, rgba(255, 255, 255, 0.5) 50%, transparent 60%),
+    radial-gradient(700px 400px at 80% 105%, rgba(255, 255, 255, 0.7), transparent 60%),
+    linear-gradient(160deg, #f7f5f0 0%, #eeebe4 55%, #e7e4dc 100%);
 }
 .bg-minimal::before {
   content: "";
