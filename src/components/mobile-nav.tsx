@@ -14,21 +14,13 @@ type NavItem = {
 };
 
 export function MobileNav() {
-  const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  // Effets au scroll : masquer en descendant, réafficher en remontant,
-  // et densifier le verre translucide une fois la page défilée.
+  // Effet au scroll : la barre reste toujours visible, le verre se densifie
+  // simplement une fois la page défilée.
   useEffect(() => {
-    let lastY = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 8);
-      if (Math.abs(y - lastY) > 4) {
-        setHidden(y > lastY && y > 80);
-        lastY = y;
-      }
-    };
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -44,13 +36,7 @@ export function MobileNav() {
   ];
 
   return (
-    <div
-      className={cn(
-        'fixed inset-x-0 bottom-0 z-50 md:hidden px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]',
-        'transition-transform duration-300 ease-out will-change-transform',
-        hidden ? 'translate-y-[150%]' : 'translate-y-0'
-      )}
-    >
+    <div className="fixed inset-x-0 bottom-0 z-50 md:hidden px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
       <div
         className={cn(
           'liquid-glass max-w-md mx-auto px-4 py-2 rounded-full transition-all duration-300',
