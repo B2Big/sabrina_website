@@ -41,7 +41,7 @@ export function FaqVisual() {
             </p>
 
             <div className="mt-10 flex justify-center lg:justify-start">
-              <AbstractShape type="care" />
+              <AbstractShape type="faq" />
             </div>
           </motion.div>
 

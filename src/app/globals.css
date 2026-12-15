@@ -424,6 +424,49 @@ img:not([loading]) {
 }
 
 /* ============================================================
+   Visuel 3D au scroll (remplace les formes abstraites)
+   --p : progression 0 → 1 calculée en JS (rAF + IntersectionObserver)
+   Transform uniquement (composited GPU), pas de blur animé.
+   ============================================================ */
+.shape3d-inner {
+  transform-style: preserve-3d;
+  transform:
+    translate3d(0, calc(16px - var(--p, 0.5) * 32px), 0)
+    rotateX(calc(-16deg + var(--p, 0.5) * 36deg))
+    rotateY(calc(-32deg + var(--p, 0.5) * 64deg));
+  will-change: transform;
+}
+
+/* Cube 3D : 6 faces avec profondeur réelle */
+.shape3d-cube {
+  --half: 50px;
+  width: 100px;
+  height: 100px;
+  transform-style: preserve-3d;
+}
+@media (min-width: 768px) {
+  .shape3d-cube {
+    --half: 76px;
+    width: 152px;
+    height: 152px;
+  }
+}
+.cube-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  backface-visibility: visible;
+}
+.cube-front  { transform: translateZ(var(--half)); }
+.cube-back   { transform: rotateY(180deg) translateZ(var(--half)); }
+.cube-right  { transform: rotateY(90deg) translateZ(var(--half)); }
+.cube-left   { transform: rotateY(-90deg) translateZ(var(--half)); }
+.cube-top    { transform: rotateX(90deg) translateZ(var(--half)); }
+.cube-bottom { transform: rotateX(-90deg) translateZ(var(--half)); }
+
+/* ============================================================
    Effet « liquid glass » (style iPhone) — barre mobile
    ============================================================ */
 .liquid-glass {

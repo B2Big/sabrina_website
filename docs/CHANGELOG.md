@@ -4,6 +4,22 @@
 
 ---
 
+## [2026-12-15] — Visuels 3D par section & Chantier 1 (nettoyage catalogue)
+
+### 🎨 Visuels 3D uniques par section (`ui/abstract-shape.tsx`)
+- Coaching : cube 3D bleu + satellites ; Sur-mesure (Pourquoi choisir) : hexagones empilés gris/blanc ;
+  Self Care : fleur géométrique 3D rose ; FAQ : diamant 3D noir/anthracite.
+- Animation au scroll (rotateX/rotateY + translateZ via `--p`, rAF, transforms GPU, pas de blur animé),
+  fonctionne même avec « réduire les animations » activé.
+
+### 🧹 Chantier 1 — catalogue (23 prestations, données prod)
+- Reclassement des formules mensuelles « Pack Essentiel / Performance / Premium » dans l'onglet **Packs** (séances incluses 3/5/10).
+- Corrections textes : Small Group Bootcamp, Soin des pieds Signature, Massage Signature Equilibre / Performance / + (objectifs, méthodes, « bien-être », « apaiser »), note Séance Individuelle.
+- Durées normalisées (`1h`, `1h30`, `45 min`) + suppressions des espaces parasites.
+- Ajout des caractéristiques manquantes des deux « Signature + ».
+
+---
+
 ## [2026-12-14 · soir] — Chantier réservation (Phases 1–5), retrait du planning & finitions UI (prod)
 
 ### ✨ Catalogue & admin (Phase 1)

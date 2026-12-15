@@ -123,7 +123,7 @@ export function WhyChoose() {
             transition={{ duration: 0.7, ease: 'easeOut' }}
           >
             <div className="relative">
-              <AbstractShape type="training" />
+              <AbstractShape type="why" />
             </div>
           </motion.div>
         </div>

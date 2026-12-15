@@ -112,7 +112,7 @@ export default async function Home() {
           <div className="container relative mx-auto px-4 md:px-8">
             
             {/* Header avec Forme Abstraite 3D */}
-            <header className="flex flex-col lg:flex-row items-center justify-between mb-20 gap-12">
+            <header className="flex flex-col lg:flex-row items-center justify-between mb-10 md:mb-20 gap-8 md:gap-12">
               <div className="space-y-6 lg:w-1/2 relative">
                 <span className="inline-block px-4 py-1.5 rounded-full bg-training text-white font-bold text-xs uppercase tracking-widest shadow-lg shadow-training/30">
                   Performance
@@ -153,7 +153,7 @@ export default async function Home() {
           <div className="container relative mx-auto px-4 md:px-8">
             
             {/* Header avec Forme Abstraite Care */}
-            <header className="flex flex-col lg:flex-row-reverse items-center justify-between mb-20 gap-12">
+            <header className="flex flex-col lg:flex-row-reverse items-center justify-between mb-10 md:mb-20 gap-8 md:gap-12">
                <div className="space-y-6 lg:w-1/2 text-center lg:text-right relative">
                 <span className="inline-block px-4 py-1.5 rounded-full bg-care text-white font-bold text-xs uppercase tracking-widest shadow-lg shadow-care/30">
                   Self Care · Réservé aux femmes
