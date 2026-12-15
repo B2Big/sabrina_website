@@ -277,6 +277,10 @@
   .marquee-track.marquee-right {
     animation-duration: 55s !important;
   }
+  /* Exception : les bulles « pop » du visuel Coaching doivent garder leur animation */
+  .bubble {
+    animation-duration: 0.55s !important;
+  }
 }
 
 /* Fond parallaxe pastel — blobs animés en CSS pur (compositeur GPU, zéro JS par frame) */
@@ -421,6 +425,20 @@ img:not([loading]) {
 /* Contraste amélioré pour textes sur images */
 .text-shadow {
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.bubble {
+  opacity: 0;
+  transform: scale(0.3);
+  will-change: transform, opacity;
+}
+.shape3d.in-view .bubble {
+  animation: bubble-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes bubble-pop {
+  0%   { opacity: 0; transform: scale(0.3); }
+  65%  { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
 }
 
 /* ============================================================
