@@ -112,7 +112,7 @@ export function AbstractShape({ type }: { type: ShapeType }) {
 
   // Bulles « qui pop » (visuel Coaching) : animation déclenchée à l'entrée dans l'écran
   useEffect(() => {
-    if (type !== 'training') return;
+    if (type !== 'why') return;
     const el = ref.current;
     if (!el) return;
     const obs = new IntersectionObserver(
@@ -141,14 +141,76 @@ export function AbstractShape({ type }: { type: ShapeType }) {
         />
 
         {type === 'training' && (
+          <>
+            {/* Anneau orbital */}
+            <div
+              className="absolute w-[170px] h-[170px] md:w-[240px] md:h-[240px] rounded-full border-2 pointer-events-none"
+              style={{ borderColor: theme.ring, transform: 'rotateX(74deg) rotateZ(14deg)' }}
+            />
+            {/* Éclair 3D extrudé (performance / énergie) */}
+            <div className="relative w-28 h-40 md:w-40 md:h-60" style={{ transformStyle: 'preserve-3d' }}>
+              {[
+                { z: -36, fill: '#1e1b4b', op: 0.9 },
+                { z: -22, fill: '#312e81', op: 0.92 },
+                { z: -8, fill: '#4338ca', op: 0.95 },
+                { z: 10, fill: 'url(#bolt-front)', op: 1 },
+              ].map((layer, i) => (
+                <svg
+                  key={layer.z}
+                  viewBox="0 0 120 180"
+                  className="absolute inset-0 w-full h-full"
+                  style={{ transform: `translateZ(${layer.z}px)` }}
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="bolt-front" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#a5f3fc" />
+                      <stop offset="45%" stopColor="#38bdf8" />
+                      <stop offset="100%" stopColor="#4f46e5" />
+                    </linearGradient>
+                  </defs>
+                  <polygon
+                    points="76,4 14,104 52,104 38,176 108,68 66,68 92,4"
+                    fill={layer.fill}
+                    opacity={layer.op}
+                    stroke={i === 3 ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.12)'}
+                    strokeWidth={i === 3 ? 2.5 : 1.5}
+                    strokeLinejoin="round"
+                  />
+                  {i === 3 && (
+                    <polygon
+                      points="70,28 42,88 58,88 50,132 78,86 60,86 72,28"
+                      fill="rgba(255,255,255,0.35)"
+                    />
+                  )}
+                </svg>
+              ))}
+            </div>
+            {/* Satellites */}
+            <div
+              className="absolute -right-7 top-4 md:-right-10 md:top-8 w-6 h-6 md:w-8 md:h-8 rounded-lg shadow-xl"
+              style={{ background: theme.satellite, transform: 'rotate(18deg) translateZ(70px)' }}
+            />
+            <div
+              className="absolute -left-8 bottom-6 md:-left-12 md:bottom-10 w-4 h-4 md:w-6 md:h-6 rounded-full shadow-lg"
+              style={{ background: theme.satellite, transform: 'translateZ(50px)' }}
+            />
+            <div
+              className="absolute left-6 -top-2 md:left-10 md:top-2 w-2.5 h-2.5 rounded-full bg-cyan-300 shadow" />
+            <div
+              className="absolute right-2 bottom-8 w-2 h-2 rounded-full bg-indigo-300/80 shadow" />
+          </>
+        )}
+
+        {type === 'why' && (
           <div className="relative w-64 h-52 md:w-80 md:h-64" style={{ transformStyle: 'preserve-3d' }}>
             {[
-              { text: 'Performance', style: 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-28 md:w-36 md:h-36 bg-gradient-to-br from-training to-indigo-600 text-white shadow-2xl shadow-training/40', delay: '0ms', z: 60 },
-              { text: 'Force', style: '-left-1 md:left-0 top-2 w-20 h-20 md:w-24 md:h-24 bg-white/10 text-white border border-white/25', delay: '110ms', z: 30 },
-              { text: 'Énergie', style: '-right-1 md:right-0 top-0 w-24 h-24 md:w-28 md:h-28 bg-gradient-to-br from-cyan-400 to-cyan-500 text-slate-900 shadow-xl', delay: '200ms', z: 40 },
-              { text: 'Résultats', style: '-right-2 md:-right-2 bottom-1 w-24 h-24 md:w-28 md:h-28 bg-white text-slate-900 shadow-xl', delay: '290ms', z: 50 },
-              { text: 'Motivation', style: '-left-3 md:-left-2 bottom-0 w-22 h-22 md:w-26 md:h-26 bg-white/10 text-white border border-white/25', delay: '380ms', z: 35 },
-              { text: 'Dépassement', style: 'left-1/2 -translate-x-1/2 -bottom-5 w-24 h-16 md:w-28 md:h-20 bg-indigo-900/90 text-white border border-white/20 shadow-xl', delay: '470ms', z: 20 },
+              { text: 'Sur-mesure', style: 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-28 md:w-36 md:h-36 bg-white text-slate-900 shadow-2xl', delay: '0ms', z: 60 },
+              { text: 'Écoute', style: '-left-1 md:left-0 top-2 w-20 h-20 md:w-24 md:h-24 bg-white/10 text-white border border-white/30', delay: '110ms', z: 30 },
+              { text: 'Progression', style: '-right-1 md:right-0 top-0 w-24 h-24 md:w-28 md:h-28 bg-white/10 text-white border border-white/25', delay: '200ms', z: 40 },
+              { text: 'Résultats', style: '-right-2 md:-right-2 bottom-1 w-24 h-24 md:w-28 md:h-28 bg-gradient-to-br from-white to-slate-200 text-slate-900 shadow-xl', delay: '290ms', z: 50 },
+              { text: 'Bienveillance', style: '-left-3 md:-left-2 bottom-0 w-24 h-24 md:w-28 md:h-28 bg-white/10 text-white border border-white/25', delay: '380ms', z: 35 },
+              { text: 'Régularité', style: 'left-1/2 -translate-x-1/2 -bottom-5 w-24 h-16 md:w-28 md:h-20 bg-slate-900 text-white border border-white/20 shadow-xl', delay: '470ms', z: 20 },
             ].map((b) => (
               <div
                 key={b.text}
@@ -159,72 +221,10 @@ export function AbstractShape({ type }: { type: ShapeType }) {
               </div>
             ))}
             {/* Petites bulles décoratives */}
-            <span className="bubble absolute left-6 -top-2 w-4 h-4 md:w-5 md:h-5 rounded-full bg-white/50" style={{ animationDelay: '520ms' }} />
+            <span className="bubble absolute left-6 -top-2 w-4 h-4 md:w-5 md:h-5 rounded-full bg-white/40" style={{ animationDelay: '520ms' }} />
             <span className="bubble absolute right-8 top-1/2 w-3 h-3 md:w-4 md:h-4 rounded-full bg-white/30" style={{ animationDelay: '580ms' }} />
-            <span className="bubble absolute left-1/2 top-0 w-2.5 h-2.5 rounded-full bg-white/60" style={{ animationDelay: '640ms' }} />
+            <span className="bubble absolute left-1/2 top-0 w-2.5 h-2.5 rounded-full bg-white/50" style={{ animationDelay: '640ms' }} />
           </div>
-        )}
-
-        {type === 'why' && (
-          <>
-            {/* Gyroscope 3D : 3 anneaux blancs croisés + sphère centrale (palette blanc/gris) */}
-            <div
-              className="absolute w-[200px] h-[200px] md:w-[290px] md:h-[290px] rounded-full border-2 pointer-events-none"
-              style={{ borderColor: 'rgba(255,255,255,0.35)', transform: 'rotateX(72deg) rotateZ(12deg)' }}
-            />
-            <div
-              className="absolute w-[190px] h-[190px] md:w-[270px] md:h-[270px] rounded-full border-2 pointer-events-none"
-              style={{ borderColor: 'rgba(255,255,255,0.28)', transform: 'rotateY(70deg) rotateZ(-20deg)' }}
-            />
-            <div
-              className="absolute w-[175px] h-[175px] md:w-[250px] md:h-[250px] rounded-full border-2 pointer-events-none"
-              style={{ borderColor: 'rgba(255,255,255,0.22)', transform: 'rotateX(35deg) rotateY(55deg)' }}
-            />
-
-            {/* Sphère centrale blanche/gris */}
-            <div
-              className="relative w-24 h-24 md:w-32 md:h-32 rounded-full shadow-2xl"
-              style={{
-                background: 'radial-gradient(circle at 32% 28%, #ffffff 0%, #e2e8f0 32%, #94a3b8 68%, #475569 100%)',
-                transform: 'translateZ(40px)',
-              }}
-            >
-              <div
-                className="absolute top-3 left-4 md:top-4 md:left-5 w-7 h-4 md:w-10 md:h-6 rounded-full bg-white/70"
-                style={{ transform: 'rotate(-28deg)' }}
-              />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Sparkles className="w-7 h-7 md:w-9 md:h-9 text-slate-900/70" />
-              </div>
-            </div>
-
-            {/* Étiquettes flottantes */}
-            <div
-              className="absolute -top-6 md:-top-8 rounded-2xl bg-white text-slate-900 px-3 py-1.5 text-[9px] md:text-[10px] font-black uppercase tracking-wider shadow-xl whitespace-nowrap"
-              style={{ transform: 'translateZ(80px)' }}
-            >
-              Méthode · Résultats
-            </div>
-
-            {/* Petits satellites gris/blanc */}
-            <div
-              className="absolute -right-6 top-6 md:-right-10 md:top-8 w-5 h-5 md:w-7 md:h-7 rounded-full shadow-lg"
-              style={{ background: 'linear-gradient(135deg, #ffffff, #cbd5e1)', transform: 'translateZ(60px)' }}
-            />
-            <div
-              className="absolute -left-7 bottom-6 md:-left-10 md:bottom-8 w-4 h-4 md:w-6 md:h-6 rounded-full shadow-lg"
-              style={{ background: 'linear-gradient(135deg, #e2e8f0, #94a3b8)', transform: 'translateZ(50px)' }}
-            />
-            <div
-              className="absolute -bottom-5 left-1/2 w-0 h-0"
-              style={{
-                borderLeft: '12px solid transparent',
-                borderRight: '12px solid transparent',
-                borderBottom: '18px solid #e2e8f0',
-                transform: 'translateX(-50%) translateZ(35px) rotate(14deg)',
-              }}
-            />
-          </>
         )}
 
         {type === 'care' && (
@@ -339,7 +339,7 @@ export function AbstractShape({ type }: { type: ShapeType }) {
         )}
 
         {/* Pastille (training / why / faq) */}
-        {type !== 'care' && type !== 'training' && type !== 'why' && (
+        {type !== 'care' && type !== 'why' && (
           <div
             className={`absolute -top-10 md:-top-12 rounded-2xl px-3 py-1.5 text-[9px] md:text-[10px] font-black uppercase tracking-wider shadow-xl whitespace-nowrap ${theme.chipBg}`}
             style={{ transform: 'translateZ(90px)' }}

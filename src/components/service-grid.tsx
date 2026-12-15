@@ -90,7 +90,7 @@ export function ServiceGrid({ services, latestId, theme = 'light', allServices }
           role="tablist"
           aria-label="Filtrer les prestations par format"
         >
-          {['all', ...present].map((key) => {
+          {[...present, 'all'].map((key) => {
             const active = selected === key;
             const label = key === 'all' ? 'Tout voir' : labelFor(key);
             return (
