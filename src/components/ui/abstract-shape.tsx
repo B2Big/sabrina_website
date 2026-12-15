@@ -129,7 +129,10 @@ export function AbstractShape({ type }: { type: ShapeType }) {
   return (
     <div
       ref={ref}
-      className="shape3d relative w-full h-56 md:h-80 max-w-md mx-auto flex items-center justify-center select-none"
+      className={
+        'shape3d relative w-full h-56 md:h-80 max-w-md mx-auto flex items-center justify-center select-none ' +
+        (type === 'training' ? 'pt-10 md:pt-12' : '')
+      }
       style={{ perspective: '900px' }}
       aria-hidden="true"
     >
@@ -205,12 +208,12 @@ export function AbstractShape({ type }: { type: ShapeType }) {
         {type === 'why' && (
           <div className="relative w-64 h-52 md:w-80 md:h-64" style={{ transformStyle: 'preserve-3d' }}>
             {[
-              { text: 'Sur-mesure', style: 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-28 md:w-36 md:h-36 bg-white text-slate-900 shadow-2xl', delay: '0ms', z: 60 },
-              { text: 'Écoute', style: '-left-1 md:left-0 top-2 w-20 h-20 md:w-24 md:h-24 bg-white/10 text-white border border-white/30', delay: '110ms', z: 30 },
-              { text: 'Progression', style: '-right-1 md:right-0 top-0 w-24 h-24 md:w-28 md:h-28 bg-white/10 text-white border border-white/25', delay: '200ms', z: 40 },
-              { text: 'Résultats', style: '-right-2 md:-right-2 bottom-1 w-24 h-24 md:w-28 md:h-28 bg-gradient-to-br from-white to-slate-200 text-slate-900 shadow-xl', delay: '290ms', z: 50 },
-              { text: 'Bienveillance', style: '-left-3 md:-left-2 bottom-0 w-24 h-24 md:w-28 md:h-28 bg-white/10 text-white border border-white/25', delay: '380ms', z: 35 },
-              { text: 'Régularité', style: 'left-1/2 -translate-x-1/2 -bottom-5 w-24 h-16 md:w-28 md:h-20 bg-slate-900 text-white border border-white/20 shadow-xl', delay: '470ms', z: 20 },
+              { text: 'Sur-mesure', style: 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-28 md:w-36 md:h-36 bg-gradient-to-br from-cyan-300/90 via-sky-500/85 to-indigo-600/90 text-white border border-white/30 shadow-2xl shadow-sky-500/30', delay: '0ms', z: 60 },
+              { text: 'Écoute', style: '-left-1 md:left-0 top-2 w-20 h-20 md:w-24 md:h-24 bg-cyan-400/15 text-cyan-50 border border-cyan-200/40', delay: '110ms', z: 30 },
+              { text: 'Progression', style: '-right-1 md:right-0 top-0 w-24 h-24 md:w-28 md:h-28 bg-blue-500/15 text-blue-50 border border-blue-300/35', delay: '200ms', z: 40 },
+              { text: 'Résultats', style: '-right-2 md:-right-2 bottom-1 w-24 h-24 md:w-28 md:h-28 bg-gradient-to-br from-sky-400/80 to-blue-600/80 text-white border border-white/25 shadow-xl shadow-blue-500/30', delay: '290ms', z: 50 },
+              { text: 'Bienveillance', style: '-left-3 md:-left-2 bottom-0 w-24 h-24 md:w-28 md:h-28 bg-indigo-400/15 text-indigo-50 border border-indigo-200/35', delay: '380ms', z: 35 },
+              { text: 'Régularité', style: 'left-1/2 -translate-x-1/2 -bottom-5 w-24 h-16 md:w-28 md:h-20 bg-blue-900/70 text-blue-50 border border-blue-300/30 shadow-xl', delay: '470ms', z: 20 },
             ].map((b) => (
               <div
                 key={b.text}
@@ -221,9 +224,9 @@ export function AbstractShape({ type }: { type: ShapeType }) {
               </div>
             ))}
             {/* Petites bulles décoratives */}
-            <span className="bubble absolute left-6 -top-2 w-4 h-4 md:w-5 md:h-5 rounded-full bg-white/40" style={{ animationDelay: '520ms' }} />
-            <span className="bubble absolute right-8 top-1/2 w-3 h-3 md:w-4 md:h-4 rounded-full bg-white/30" style={{ animationDelay: '580ms' }} />
-            <span className="bubble absolute left-1/2 top-0 w-2.5 h-2.5 rounded-full bg-white/50" style={{ animationDelay: '640ms' }} />
+            <span className="bubble absolute left-6 -top-2 w-4 h-4 md:w-5 md:h-5 rounded-full bg-cyan-300/50" style={{ animationDelay: '520ms' }} />
+            <span className="bubble absolute right-8 top-1/2 w-3 h-3 md:w-4 md:h-4 rounded-full bg-blue-300/40" style={{ animationDelay: '580ms' }} />
+            <span className="bubble absolute left-1/2 top-0 w-2.5 h-2.5 rounded-full bg-indigo-300/50" style={{ animationDelay: '640ms' }} />
           </div>
         )}
 
