@@ -265,9 +265,16 @@ export function ServiceCard({ service, index, isNew, allServices }: ServiceCardP
                     setShowUpsell(false);
                     setDetailSuggestion(null);
                     setTimeout(() => {
-                      const target = document.getElementById('creneaux') || document.getElementById('contact');
-                      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }, 120);
+                      // Priorité à la section créneaux si elle est visible, sinon le formulaire
+                      const creneaux = document.getElementById('creneaux');
+                      const creneauxVisible =
+                        creneaux && !creneaux.classList.contains('hidden') && creneaux.offsetParent !== null;
+                      const target = creneauxVisible ? creneaux : document.getElementById('contact');
+                      if (!target) return;
+                      const offset = window.matchMedia('(min-width: 768px)').matches ? 84 : 12;
+                      const top = target.getBoundingClientRect().top + window.scrollY - offset;
+                      window.scrollTo({ top, behavior: 'smooth' });
+                    }, 150);
                   }}
                   className="rounded-xl h-12 font-bold text-white border-0"
                   style={{

@@ -45,7 +45,7 @@ function ContactFormContent() {
   // Mode de réservation (bookingMode) des prestations du panier
   const requiresSlot = items.length === 0 || items.some((i) => (i.bookingMode ?? 'slot') !== 'none');
   const onsiteOnly = items.some((i) => i.bookingMode === 'slot_onsite');
-  const showSlotSection = (slotStatus === 'ok' || slotStatus === 'closed') && requiresSlot;
+  const showSlotSection = (slotStatus === 'ok' || slotStatus === 'closed' || slotStatus === 'empty') && requiresSlot;
 
   // Intercepte une action de validation : vérifie le créneau (obligatoire), puis
   // la fenêtre "femmes uniquement" si le panier contient des soins.
@@ -55,7 +55,11 @@ function ContactFormContent() {
       return;
     }
     if (items.length > 0 && requiresSlot && !selectedSlot) {
-      setCheckoutError('Veuillez choisir un créneau avant de réserver.');
+      setCheckoutError(
+        slotStatus === 'empty'
+          ? 'Aucun créneau disponible pour le moment — contactez Sabrina par email ou téléphone.'
+          : 'Veuillez choisir un créneau avant de réserver.'
+      );
       document.getElementById('creneaux')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -600,7 +604,7 @@ function ContactFormContent() {
                                     customerName: nameInput.value.trim(),
                                     customerEmail: emailInput.value.trim(),
                                     customerPhone: phoneInput.value.trim(),
-                                    message: messageText.trim() || 'Réservation via formulaire',
+                                    message: messageText.trim() || undefined,
                                     newsletter: newsletterOptIn,
                                     preferredMethod: 'all',
                                     serviceDate: selectedSlot?.date || dateInput?.value || undefined,
@@ -693,7 +697,7 @@ function ContactFormContent() {
                                         customerName: nameInput.value.trim(),
                                         customerEmail: emailInput.value.trim(),
                                         customerPhone: phoneInput.value.trim(),
-                                        message: messageText.trim() || 'Réservation via formulaire',
+                                        message: messageText.trim() || undefined,
                                         newsletter: newsletterOptIn,
                                         preferredMethod: 'klarna',
                                         serviceDate: selectedSlot?.date || dateInput?.value || undefined,

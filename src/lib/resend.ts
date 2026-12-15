@@ -28,7 +28,8 @@ function escapeHtml(str: string): string {
 // Formatage des prix
 function formatPrice(price: string | number): string {
   const num = typeof price === 'string' ? parseFloat(price) : price;
-  return num.toFixed(2);
+  if (!Number.isFinite(num)) return '0,00';
+  return num.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 /**

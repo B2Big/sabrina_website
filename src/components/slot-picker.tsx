@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Clock, Check, Lock, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Clock, Check, Lock, ChevronLeft, ChevronRight, Mail, Phone } from 'lucide-react';
+import { CONTACT_INFO } from '@/data/content';
 
 export type SelectedSlot = {
   start: string; // ISO UTC
@@ -236,13 +237,91 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusCh
     );
   }
 
-  if (days.length === 0) return null;
-
   const cells = monthCells(viewMonth.year, viewMonth.month);
   const canGoPrev = (() => {
     const now = new Date();
     return viewMonth.year > now.getFullYear() || (viewMonth.year === now.getFullYear() && viewMonth.month > now.getMonth());
   })();
+
+  // Aucun créneau disponible : on affiche quand même le calendrier + un message clair
+  if (days.length === 0) {
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-4 md:gap-6">
+          <div className="bg-white border border-slate-200 rounded-2xl p-3 md:p-4 md:w-[300px]">
+            <div className="flex items-center justify-between mb-3">
+              <button
+                type="button"
+                onClick={() => setViewMonth((v) => {
+                  const d = new Date(Date.UTC(v.year, v.month - 1, 1));
+                  return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
+                })}
+                disabled={!canGoPrev}
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                aria-label="Mois précédent"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="text-sm font-black text-slate-900 capitalize">
+                {MONTHS[viewMonth.month]} {viewMonth.year}
+              </span>
+              <button
+                type="button"
+                onClick={() => setViewMonth((v) => {
+                  const d = new Date(Date.UTC(v.year, v.month + 1, 1));
+                  return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
+                })}
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
+                aria-label="Mois suivant"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-7 gap-1 mb-1">
+              {WEEKDAYS.map((d, i) => (
+                <span key={i} className="text-center text-[10px] font-black text-slate-400 uppercase">{d}</span>
+              ))}
+            </div>
+            <div className="grid grid-cols-7 gap-1">
+              {cells.map((cell, i) => {
+                if (!cell.key) return <span key={`empty-${i}`} />;
+                return (
+                  <span key={cell.key} className="h-9 flex items-center justify-center rounded-lg text-xs font-black text-slate-300">
+                    {cell.day}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 md:p-5 flex flex-col justify-center gap-3">
+            <p className="font-black text-amber-900 text-base md:text-lg">
+              Aucun créneau disponible pour le moment
+            </p>
+            <p className="text-sm text-amber-900/90 font-medium leading-relaxed">
+              Sabrina est complète sur les prochains jours. De nouvelles disponibilités sont ajoutées régulièrement : n&apos;hésitez pas à revenir un peu plus tard ou à la contacter directement pour être prévenu(e) dès qu&apos;un créneau se libère.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2 pt-1">
+              <a
+                href={`mailto:${CONTACT_INFO.email}?subject=Demande%20de%20cr%C3%A9neau%20-%20Sab-Fit`}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-slate-900 text-white font-black text-sm hover:bg-slate-800 transition-colors"
+              >
+                <Mail className="w-4 h-4" />
+                {CONTACT_INFO.email}
+              </a>
+              <a
+                href={`tel:${CONTACT_INFO.phone.replace(/\s/g, '')}`}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-white border-2 border-amber-300 text-amber-900 font-black text-sm hover:bg-amber-100 transition-colors"
+              >
+                <Phone className="w-4 h-4" />
+                {CONTACT_INFO.phone}
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const renderSlotButton = (slot: ApiSlot) => {
     const isSelected = selected?.start === slot.start;
