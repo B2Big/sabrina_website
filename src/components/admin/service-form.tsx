@@ -56,6 +56,7 @@ export function ServiceForm({ initialData, onSubmit, onCancel, isLoading }: Serv
         subcategory: '',
         sessionsIncluded: 1,
         bookingMode: 'slot',
+        image: '',
         objective: '',
         note: '',
         paymentLink: ''
@@ -295,6 +296,25 @@ export function ServiceForm({ initialData, onSubmit, onCancel, isLoading }: Serv
                 placeholder="Ex: Détente"
               />
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-700">Illustration (chemin image)</label>
+            <input
+              name="image"
+              value={formData.image || ''}
+              onChange={handleChange}
+              className="w-full p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/10 outline-none"
+              placeholder="/img/sabrina/massage/webp/756.webp"
+            />
+            {formData.image && (
+              <img
+                src={formData.image}
+                alt="Aperçu"
+                className="w-full h-32 object-cover rounded-lg border border-slate-200"
+              />
+            )}
+            <p className="text-xs text-slate-400">Chemin public d&apos;une image (ex. /img/sabrina/...). Vide = pas d&apos;illustration.</p>
           </div>
 
           <div className="space-y-2">

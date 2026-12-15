@@ -4,12 +4,6 @@ import { motion, useInView } from 'framer-motion';
 import { useRef, useEffect, useState } from 'react';
 import { Users, Clock, Sparkles, Heart } from 'lucide-react';
 
-const STATS = [
-  { icon: Users, value: 500, suffix: '+', label: 'Clients accompagnés' },
-  { icon: Clock, value: 15, suffix: '+', label: 'Années d\'expérience' },
-  { icon: Sparkles, value: 20, suffix: '', label: 'Prestations proposées' },
-  { icon: Heart, value: 100, suffix: '%', label: 'Satisfaction client' },
-];
 
 function AnimatedCounter({ value, suffix }: { value: number; suffix: string }) {
   const [count, setCount] = useState(0);
@@ -40,7 +34,13 @@ function AnimatedCounter({ value, suffix }: { value: number; suffix: string }) {
   );
 }
 
-export function StatsSection() {
+export function StatsSection({ serviceCount = 23 }: { serviceCount?: number }) {
+  const stats = [
+    { icon: Users, value: 500, suffix: '+', label: 'Clients accompagnés' },
+    { icon: Clock, value: 15, suffix: '+', label: "Années d'expérience" },
+    { icon: Sparkles, value: serviceCount, suffix: '', label: 'Prestations proposées' },
+    { icon: Heart, value: 100, suffix: '%', label: 'Satisfaction client' },
+  ];
   return (
     <section className="py-16 md:py-24 relative overflow-hidden">
       {/* Subtle pattern overlay */}
@@ -63,7 +63,7 @@ export function StatsSection() {
         </motion.div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-          {STATS.map((stat, i) => (
+          {stats.map((stat, i) => (
             <motion.div
               key={stat.label}
               className="relative group"

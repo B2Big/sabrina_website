@@ -75,7 +75,7 @@ export function MassageAmbiance() {
             </h2>
 
             <p className="text-slate-600 text-lg md:text-xl font-medium leading-relaxed mt-6 max-w-lg">
-              Chaque soin est une parenthèse de détente, réservée aux femmes. Techniques personnalisées selon vos besoins : récupération sportive, drainage, ou pure relaxation.
+              Chaque soin est une parenthèse de détente. Techniques personnalisées selon vos besoins : récupération sportive, drainage, ou pure relaxation.
             </p>
 
             {/* Technique pills */}
@@ -90,12 +90,15 @@ export function MassageAmbiance() {
               ))}
             </div>
 
-            {/* Badge CTA non cliquable */}
+            {/* CTA */}
             <div className="mt-10 text-center md:text-left">
-              <div className="inline-flex items-center gap-2 h-12 md:h-14 px-4 md:px-8 text-base md:text-lg rounded-2xl shadow-xl shadow-care/20 bg-care text-white font-black tracking-wide">
+              <a
+                href="#contact"
+                className="inline-flex items-center gap-2 h-12 md:h-14 px-4 md:px-8 text-base md:text-lg rounded-2xl shadow-xl shadow-care/20 bg-care text-white font-black tracking-wide hover:-translate-y-0.5 transition-transform"
+              >
                 Réserver mon moment de détente
                 <ArrowRight className="w-4 h-4 md:w-5 md:h-5" />
-              </div>
+              </a>
             </div>
           </motion.div>
         </div>

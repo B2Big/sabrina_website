@@ -62,6 +62,7 @@ export function AdminDashboard({ services, promotions, newsletterSubscribers, ne
       subcategory: service.subcategory || '',
       sessionsIncluded: service.sessionsIncluded ?? 1,
       bookingMode: service.bookingMode || 'slot',
+      image: service.image || '',
       objective: service.objective || '',
       popular: service.popular,
       bestValue: service.bestValue,

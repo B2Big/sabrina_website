@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { useCart } from '@/context/cart-context';
 import { SlotPicker, type SelectedSlot } from '@/components/slot-picker';
+import { formatMinutes } from '@/lib/duration';
 
 const initialState = {
   success: false,
@@ -28,6 +29,7 @@ function ContactFormContent() {
   const [slotStatus, setSlotStatus] = useState<'loading' | 'ok' | 'empty' | 'closed'>('loading');
   const [messageText, setMessageText] = useState('');
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   // Fenêtre informative : soins à domicile réservés aux femmes
   const [showWomenConfirm, setShowWomenConfirm] = useState(false);
@@ -64,6 +66,19 @@ function ContactFormContent() {
     }
     action();
   };
+
+  // Compte à rebours du verrou de créneau (15 min)
+  useEffect(() => {
+    if (!selectedSlot?.expiresAt) return;
+    setNowMs(Date.now());
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [selectedSlot?.expiresAt]);
+
+  const lockRemainingSec = selectedSlot?.expiresAt
+    ? Math.max(0, Math.floor((new Date(selectedSlot.expiresAt).getTime() - nowMs) / 1000))
+    : null;
+  const lockExpired = lockRemainingSec !== null && lockRemainingSec <= 0;
 
   // Si le premier service du panier change, invalider le créneau sélectionné
   const firstItemId = items[0]?.id ?? null;
@@ -201,7 +216,7 @@ function ContactFormContent() {
                 </div>
                 {hasCareServices && (
                     <div className="mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-bold text-rose-700">
-                        ⚠️ Les soins à domicile sont exclusivement réservés aux femmes (le coaching reste ouvert à tous).
+                        ⚠️ Les soins (massages) sont exclusivement réservés aux femmes (le coaching reste ouvert à toutes et à tous).
                     </div>
                 )}
                 <div className="mt-4 pt-4 border-t border-slate-200">
@@ -326,6 +341,68 @@ function ContactFormContent() {
               />
             </div>
           </div>
+
+          {/* Récapitulatif du rendez-vous + compte à rebours du verrou */}
+          {items.length > 0 && (
+            <div className="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 md:p-5 space-y-3">
+              <p className="text-xs font-black uppercase tracking-widest text-slate-500">
+                Récapitulatif de votre rendez-vous
+              </p>
+
+              <div className="space-y-1.5">
+                {items.map((item) => (
+                  <div key={item.id} className="flex justify-between gap-3 text-sm font-bold text-slate-700">
+                    <span>{item.title}</span>
+                    <span className="shrink-0">{item.price}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t border-slate-200 pt-2 space-y-1 text-sm font-bold text-slate-700">
+                {selectedSlot ? (
+                  <>
+                    <p className="capitalize">
+                      {new Date(selectedSlot.date + 'T00:00:00').toLocaleDateString('fr-FR', {
+                        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+                      })}
+                    </p>
+                    <p>
+                      {new Date(selectedSlot.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })}
+                      {' – '}
+                      {new Date(selectedSlot.end).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })}
+                      {' · '}
+                      {formatMinutes(Math.max(1, Math.round((new Date(selectedSlot.end).getTime() - new Date(selectedSlot.start).getTime()) / 60000)))}
+                    </p>
+                  </>
+                ) : requiresSlot ? (
+                  <p className="text-amber-600">Aucun créneau sélectionné</p>
+                ) : null}
+                <p className="text-slate-500">
+                  Paiement : {paymentMode === 'online' ? 'en ligne' : 'sur place (espèces ou CB)'}
+                </p>
+              </div>
+
+              {selectedSlot?.expiresAt && (
+                <div
+                  className={cn(
+                    'rounded-xl px-4 py-3 text-center text-sm font-black',
+                    lockExpired
+                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                      : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                  )}
+                >
+                  {lockExpired
+                    ? 'Verrou expiré — choisissez à nouveau un créneau.'
+                    : `Créneau réservé encore ${Math.floor(lockRemainingSec! / 60)}:${(lockRemainingSec! % 60).toString().padStart(2, '0')}`}
+                </div>
+              )}
+
+              <div className="flex justify-between items-center border-t-2 border-slate-200 pt-3">
+                <span className="text-sm font-black text-slate-500 uppercase tracking-wider">Total</span>
+                <span className="text-xl font-black text-slate-900">{total} €</span>
+              </div>
+            </div>
+          )}
 
           {/* Global Payment Info */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 bg-slate-50 rounded-2xl border border-slate-200">
@@ -694,7 +771,7 @@ function ContactFormContent() {
               </div>
               <h3 className="text-xl font-black text-slate-900">Information importante</h3>
               <p className="text-slate-600 font-medium leading-relaxed">
-                Les <strong className="text-slate-900">soins à domicile</strong> sont proposés
+                Les <strong className="text-slate-900">soins (massages)</strong> sont proposés
                 <strong className="text-care"> uniquement aux femmes</strong>. Le coaching sportif, lui,
                 reste ouvert à toutes et à tous.
               </p>

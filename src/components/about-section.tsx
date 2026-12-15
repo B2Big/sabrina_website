@@ -138,7 +138,7 @@ export function AboutSection() {
                             <p className="text-xs text-slate-600 uppercase tracking-wide">ans d&apos;expérience</p>
                           </div>
                           <div className="bg-slate-100 rounded-xl p-4 text-center">
-                            <p className="text-3xl font-black text-slate-900">200+</p>
+                            <p className="text-3xl font-black text-slate-900">500+</p>
                             <p className="text-xs text-slate-600 uppercase tracking-wide">Clients accompagnés</p>
                           </div>
                         </div>
@@ -159,7 +159,7 @@ export function AboutSection() {
                           </div>
                           <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
                             <Clock className="w-4 h-4 text-slate-700 flex-shrink-0" />
-                            <span className="text-xs font-medium text-slate-700">Lun-Sam, 8h-20h</span>
+                            <span className="text-xs font-medium text-slate-700">Lun-Ven 8h-20h · Sam 9h-18h</span>
                           </div>
                         </div>
                       </div>

@@ -20,7 +20,7 @@ export function Footer() {
             </h3>
             <p className="text-slate-500 text-sm leading-relaxed max-w-xs" itemProp="description">
               Coach sportive diplômée d&apos;État & Praticienne bien-être dans le Var (83).
-              Coaching fitness personnalisé et massages à domicile.
+              Coaching fitness personnalisé et massages bien-être, à domicile ou en cabinet.
             </p>
             {/* Trust Badge */}
             <div className="flex items-center gap-2 text-xs text-slate-500">
@@ -50,7 +50,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="#about" className="text-slate-500 hover:text-training transition-colors text-sm">
-                  À Propos de Sabrina
+                  Qui est Sabrina ?
                 </Link>
               </li>
               <li>
@@ -156,22 +156,13 @@ export function Footer() {
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500">
               <Link href="/cgu" className="hover:text-slate-900 transition-colors">
-                CGU
+                CGU & Mentions Légales
               </Link>
               <span className="text-slate-300">|</span>
               <Link href="/cgu" className="hover:text-slate-900 transition-colors">
-                Mentions Légales
-              </Link>
-              <span className="text-slate-300">|</span>
-              <span className="hover:text-slate-900 transition-colors cursor-pointer">
                 Politique de Confidentialité
-              </span>
+              </Link>
             </div>
-          </div>
-          
-          {/* Contact rapide */}
-          <div className="text-center text-xs text-slate-400">
-            Contact : contact@sab-fit.com • {CONTACT_INFO.phone}
           </div>
         </div>
       </div>

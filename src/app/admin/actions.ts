@@ -28,6 +28,7 @@ export type ServiceFormData = {
   subcategory?: string | null
   sessionsIncluded: number
   bookingMode: string
+  image?: string | null
   objective?: string
   popular: boolean
   bestValue: boolean
@@ -214,6 +215,7 @@ export async function upsertService(data: ServiceFormData) {
           subcategory: validatedData.subcategory ?? null,
           sessionsIncluded: validatedData.sessionsIncluded,
           bookingMode: validatedData.bookingMode,
+          image: validatedData.image ?? null,
           objective: validatedData.objective,
           popular: validatedData.popular,
           bestValue: validatedData.bestValue,
@@ -245,6 +247,7 @@ export async function upsertService(data: ServiceFormData) {
           subcategory: validatedData.subcategory ?? null,
           sessionsIncluded: validatedData.sessionsIncluded,
           bookingMode: validatedData.bookingMode,
+          image: validatedData.image ?? null,
           objective: validatedData.objective,
           popular: validatedData.popular,
           bestValue: validatedData.bestValue,

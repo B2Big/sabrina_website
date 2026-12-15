@@ -24,13 +24,14 @@ type ServiceGridProps = {
   services: Service[];
   latestId?: string | null;
   theme?: 'dark' | 'light';
+  allServices?: Service[];
 };
 
 /**
  * Grille de prestations avec barre d'onglets par sous-catégorie (subcategory).
  * Les prestations sans sous-catégorie restent visibles dans « Tout voir ».
  */
-export function ServiceGrid({ services, latestId, theme = 'light' }: ServiceGridProps) {
+export function ServiceGrid({ services, latestId, theme = 'light', allServices }: ServiceGridProps) {
   const [selected, setSelected] = useState<string>('all');
 
   const present = useMemo(() => {
@@ -108,6 +109,7 @@ export function ServiceGrid({ services, latestId, theme = 'light' }: ServiceGrid
             service={service}
             index={index}
             isNew={service.id === latestId}
+            allServices={allServices ?? services}
           />
         ))}
       </article>

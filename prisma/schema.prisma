@@ -26,6 +26,8 @@ model Service {
   sessionsIncluded Int   @default(1) @map("sessionsincluded")
   // Mode de réservation : "slot" (créneau requis), "slot_onsite" (créneau, paiement sur place), "none" (sans créneau)
   bookingMode   String   @default("slot") @map("bookingmode")
+  // Illustration de la prestation (chemin public, ex. /img/sabrina/massage/webp/756.webp)
+  image         String?
   objective     String?
   popular       Boolean  @default(false)
   bestValue     Boolean  @default(false) @map("bestvalue")

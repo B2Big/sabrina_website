@@ -37,7 +37,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     // Alerte réglementaire : les soins à domicile sont réservés aux femmes.
     if (!already && service.category !== 'Coaching') {
       toast.warning(
-        'Les soins à domicile sont exclusivement réservés aux femmes (le coaching reste ouvert à toutes et à tous).',
+        'Les soins (massages) sont exclusivement réservés aux femmes (le coaching reste ouvert à toutes et à tous).',
         { duration: 7000 }
       );
     }

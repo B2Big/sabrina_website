@@ -1,13 +1,14 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { Clock, Check, Lock } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { Clock, Check, Lock, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export type SelectedSlot = {
   start: string; // ISO UTC
   end: string; // ISO UTC
   lockId: string;
   date: string; // YYYY-MM-DD (Paris)
+  expiresAt?: string; // ISO UTC — expiration du verrou
 };
 
 type SlotPickerProps = {
@@ -17,19 +18,50 @@ type SlotPickerProps = {
   onStatusChange?: (status: 'loading' | 'ok' | 'empty' | 'closed') => void;
 };
 
-type DaySlots = { date: string; slots: { start: string; end: string; remaining: number; category: string | null; label: string | null }[] };
+type ApiSlot = { start: string; end: string; remaining: number; category: string | null; label: string | null };
+type DaySlots = { date: string; slots: ApiSlot[] };
 
 function formatTime(iso: string): string {
   return new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(iso));
 }
 
-function formatDay(dateStr: string): string {
+function hourParis(iso: string): number {
+  return parseInt(
+    new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', hour12: false, timeZone: 'Europe/Paris' }).format(new Date(iso)),
+    10
+  );
+}
+
+function formatDayLong(dateStr: string): string {
   return new Date(dateStr + 'T00:00:00').toLocaleDateString('fr-FR', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     timeZone: 'Europe/Paris',
   });
+}
+
+const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const MONTHS = [
+  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
+  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+];
+
+function pad(n: number): string {
+  return n.toString().padStart(2, '0');
+}
+
+/** Grille du mois (lundi en premier), clés YYYY-MM-DD. */
+function monthCells(year: number, month: number): { key: string; day: number }[] {
+  const first = new Date(Date.UTC(year, month, 1));
+  const offset = (first.getUTCDay() + 6) % 7; // lundi = 0
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const cells: { key: string; day: number }[] = [];
+  for (let i = 0; i < offset; i++) cells.push({ key: '', day: 0 });
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push({ key: `${year}-${pad(month + 1)}-${pad(d)}`, day: d });
+  }
+  return cells;
 }
 
 export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusChange }: SlotPickerProps) {
@@ -40,15 +72,17 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusCh
   const [notice, setNotice] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
   const [selected, setSelected] = useState<SelectedSlot | null>(null);
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [viewMonth, setViewMonth] = useState<{ year: number; month: number }>(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
 
-  // Référence au créneau sélectionné pour libérer son verrou quand il change.
   const selectedRef = useRef<SelectedSlot | null>(null);
   useEffect(() => { selectedRef.current = selected; }, [selected]);
-  // Remonte l'état "réservations fermées" au parent (pour le bon message)
   useEffect(() => { onClosedChange?.(closed); }, [closed, onClosedChange]);
   const prevServiceRef = useRef<string | null | undefined>(undefined);
 
-  // Libère un verrou posé par le client (best-effort, non bloquant).
   const releaseLock = useCallback((lockId?: string | null) => {
     if (!lockId) return;
     fetch('/api/slots/lock', {
@@ -64,8 +98,8 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusCh
     try {
       const res = await fetch(
         serviceId
-          ? `/api/slots/upcoming?serviceId=${encodeURIComponent(serviceId)}&days=14`
-          : `/api/slots/upcoming?days=14`
+          ? `/api/slots/upcoming?serviceId=${encodeURIComponent(serviceId)}&days=30`
+          : `/api/slots/upcoming?days=30`
       );
       const data = await res.json();
       if (!res.ok) {
@@ -79,7 +113,14 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusCh
         return;
       }
       setClosed(false);
-      setDays(data.days || []);
+      const list: DaySlots[] = data.days || [];
+      setDays(list);
+      // Sélectionne par défaut le premier jour avec des créneaux
+      if (list.length > 0) {
+        setSelectedDay((prev) => (prev && list.some((d) => d.date === prev) ? prev : list[0].date));
+        const [y, m] = list[0].date.split('-').map(Number);
+        setViewMonth({ year: y, month: m - 1 });
+      }
     } catch {
       setError('Erreur réseau — réessayez');
       setDays([]);
@@ -88,12 +129,10 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusCh
     }
   }, [serviceId]);
 
-  // Fetch au montage et à chaque changement de prestation.
   useEffect(() => {
     fetchUpcoming();
   }, [fetchUpcoming]);
 
-  // Remonte le statut au parent (loading / ok / empty / closed) pour afficher ou masquer la section.
   useEffect(() => {
     if (loading) { onStatusChange?.('loading'); return; }
     if (closed) { onStatusChange?.('closed'); return; }
@@ -117,10 +156,8 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusCh
   }, [serviceId, onSlotChange, releaseLock]);
 
   const handleSlotClick = async (slot: { start: string; end: string }) => {
-    // Déjà sélectionné : ne rien faire (évite le double verrou / double décrément)
     if (selected?.start === slot.start) return;
 
-    // Mode consultation : aucune prestation choisie → pas de réservation possible
     if (!serviceId) {
       setNotice("Sélectionnez d'abord une prestation pour réserver ce créneau.");
       return;
@@ -140,18 +177,17 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusCh
         setError(data.error || 'Créneau indisponible');
         return;
       }
-      // Nouveau verrou acquis : on libère l'ancien (changement de créneau)
       if (selected?.lockId) releaseLock(selected.lockId);
       const selection: SelectedSlot = {
         start: slot.start,
         end: slot.end,
         lockId: data.lockId,
         date: new Date(slot.start).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }),
+        expiresAt: data.expiresAt,
       };
       setSelected(selection);
       onSlotChange(selection);
 
-      // Décrémenter localement le nombre de places de ce créneau (optimistic)
       setDays((prev) =>
         prev.map((day) => ({
           ...day,
@@ -173,10 +209,25 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusCh
     onSlotChange(null);
   };
 
-  // Chargement : rien (le parent masque la section pendant ce temps).
+  const dayByDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
+  const currentDay = selectedDay ? dayByDate.get(selectedDay) : undefined;
+
+  const grouped = useMemo(() => {
+    if (!currentDay) return { morning: [] as ApiSlot[], afternoon: [] as ApiSlot[], evening: [] as ApiSlot[] };
+    const morning: ApiSlot[] = [];
+    const afternoon: ApiSlot[] = [];
+    const evening: ApiSlot[] = [];
+    for (const s of currentDay.slots) {
+      const h = hourParis(s.start);
+      if (h < 12) morning.push(s);
+      else if (h < 17) afternoon.push(s);
+      else evening.push(s);
+    }
+    return { morning, afternoon, evening };
+  }, [currentDay]);
+
   if (loading) return null;
 
-  // Réservations fermées : on affiche seulement le message.
   if (closed && days.length === 0) {
     return (
       <p className="text-center py-6 text-rose-600 text-sm font-bold bg-rose-50 border border-rose-200 rounded-xl px-4">
@@ -185,8 +236,54 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusCh
     );
   }
 
-  // Aucun créneau ni cours proposé → on n'affiche rien (section masquée).
   if (days.length === 0) return null;
+
+  const cells = monthCells(viewMonth.year, viewMonth.month);
+  const canGoPrev = (() => {
+    const now = new Date();
+    return viewMonth.year > now.getFullYear() || (viewMonth.year === now.getFullYear() && viewMonth.month > now.getMonth());
+  })();
+
+  const renderSlotButton = (slot: ApiSlot) => {
+    const isSelected = selected?.start === slot.start;
+    const badge = slot.label?.trim() || (slot.category === 'Coaching' ? 'Coaching' : slot.category === 'Massages' ? 'Massage' : null);
+    const typeColor = slot.category === 'Coaching'
+      ? 'border-training text-training'
+      : slot.category === 'Massages'
+        ? 'border-care text-care'
+        : 'border-slate-200 text-slate-700';
+    return (
+      <button
+        key={slot.start}
+        type="button"
+        disabled={locking}
+        onClick={() => handleSlotClick(slot)}
+        className={`flex flex-col items-center justify-center gap-0.5 py-2.5 px-2 rounded-xl text-sm font-black border-2 transition-all ${
+          isSelected
+            ? 'bg-slate-900 text-white border-slate-900 shadow-lg'
+            : `bg-white ${typeColor} hover:bg-slate-50`
+        } disabled:opacity-50`}
+      >
+        <span className="flex items-center gap-1">
+          <Clock className="w-3.5 h-3.5" />
+          {formatTime(slot.start)}
+        </span>
+        {badge && (
+          <span
+            className={`max-w-full truncate text-[9px] font-bold leading-none ${isSelected ? 'text-slate-300' : typeColor.split(' ')[1]}`}
+            title={slot.label || undefined}
+          >
+            {badge}
+          </span>
+        )}
+        {slot.remaining > 1 && (
+          <span className={`text-[9px] font-bold ${isSelected ? 'text-slate-200' : 'text-emerald-600'}`}>
+            {slot.remaining} places
+          </span>
+        )}
+      </button>
+    );
+  };
 
   return (
     <div className="space-y-4">
@@ -195,60 +292,117 @@ export function SlotPicker({ serviceId, onSlotChange, onClosedChange, onStatusCh
           {error}
         </p>
       )}
-
       {notice && (
         <p className="text-center py-3 text-sky-700 text-sm font-bold bg-sky-50 border border-sky-200 rounded-xl px-4">
           {notice}
         </p>
       )}
 
-      {days.map((day) => (
-        <div key={day.date} className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
-          <p className="text-sm font-black text-slate-700 mb-2 capitalize">{formatDay(day.date)}</p>
-          <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
-            {day.slots.map((slot) => {
-              const isSelected = selected?.start === slot.start;
-              const badge = slot.label?.trim() || (slot.category === 'Coaching' ? 'Coaching' : slot.category === 'Massages' ? 'Massage' : null);
-              const typeColor = slot.category === 'Coaching'
-                ? 'border-training text-training'
-                : slot.category === 'Massages'
-                  ? 'border-care text-care'
-                  : 'border-slate-200 text-slate-700';
+      <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-4 md:gap-6">
+        {/* Calendrier */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-3 md:p-4 md:w-[300px]">
+          <div className="flex items-center justify-between mb-3">
+            <button
+              type="button"
+              onClick={() => setViewMonth((v) => {
+                const d = new Date(Date.UTC(v.year, v.month - 1, 1));
+                return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
+              })}
+              disabled={!canGoPrev}
+              className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+              aria-label="Mois précédent"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="text-sm font-black text-slate-900 capitalize">
+              {MONTHS[viewMonth.month]} {viewMonth.year}
+            </span>
+            <button
+              type="button"
+              onClick={() => setViewMonth((v) => {
+                const d = new Date(Date.UTC(v.year, v.month + 1, 1));
+                return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
+              })}
+              className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
+              aria-label="Mois suivant"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-7 gap-1 mb-1">
+            {WEEKDAYS.map((d, i) => (
+              <span key={i} className="text-center text-[10px] font-black text-slate-400 uppercase">
+                {d}
+              </span>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {cells.map((cell, i) => {
+              if (!cell.key) return <span key={`empty-${i}`} />;
+              const hasSlots = dayByDate.has(cell.key);
+              const isSelectedDay = selectedDay === cell.key;
               return (
                 <button
-                  key={slot.start}
+                  key={cell.key}
                   type="button"
-                  disabled={locking}
-                  onClick={() => handleSlotClick(slot)}
-                  className={`flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl text-sm font-black border-2 transition-all ${
-                    isSelected
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-lg'
-                      : `bg-white ${typeColor} hover:bg-slate-50`
-                  } disabled:opacity-50`}
+                  disabled={!hasSlots}
+                  onClick={() => setSelectedDay(cell.key)}
+                  className={`h-9 rounded-lg text-xs font-black transition-colors relative ${
+                    isSelectedDay
+                      ? 'bg-slate-900 text-white shadow'
+                      : hasSlots
+                        ? 'text-slate-900 hover:bg-slate-100'
+                        : 'text-slate-300 cursor-default'
+                  }`}
                 >
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" />
-                    {formatTime(slot.start)}
-                  </span>
-                  {badge && (
-                    <span
-                      className={`max-w-full truncate text-[9px] font-bold leading-none ${isSelected ? 'text-slate-300' : typeColor.split(' ')[1]}`}
-                      title={slot.label || undefined}
-                    >
-                      {badge}
-                    </span>
-                  )}
-                  {slot.remaining > 1 && (
-                    <span className={`text-[9px] font-bold ${isSelected ? 'text-slate-200' : 'text-emerald-600'}`}>
-                      {slot.remaining} places
-                    </span>
+                  {cell.day}
+                  {hasSlots && !isSelectedDay && (
+                    <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-care" />
                   )}
                 </button>
               );
             })}
           </div>
+          <p className="text-[10px] text-slate-400 font-medium mt-3 text-center">
+            Les jours avec un point ont des créneaux disponibles.
+          </p>
         </div>
-      ))}
+
+        {/* Créneaux du jour sélectionné */}
+        <div>
+          {currentDay ? (
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+              <p className="text-sm font-black text-slate-700 mb-3 capitalize">{formatDayLong(currentDay.date)}</p>
+
+              {currentDay.slots.length === 0 ? (
+                <p className="text-xs text-slate-400 font-medium">Aucun créneau ce jour.</p>
+              ) : (
+                <div className="space-y-3">
+                  {([
+                    ['Matin', grouped.morning],
+                    ['Après-midi', grouped.afternoon],
+                    ['Soir', grouped.evening],
+                  ] as const).map(([label, list]) =>
+                    list.length > 0 ? (
+                      <div key={label}>
+                        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1.5">{label}</p>
+                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                          {list.map(renderSlotButton)}
+                        </div>
+                      </div>
+                    ) : null
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center text-xs text-slate-400 font-medium">
+              Sélectionnez un jour avec un point pour voir les horaires.
+            </div>
+          )}
+        </div>
+      </div>
 
       {selected && (
         <div className="flex items-center justify-between gap-3 bg-emerald-50 border-2 border-emerald-200 rounded-xl px-4 py-3">

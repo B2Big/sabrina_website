@@ -100,7 +100,7 @@ export default async function Home() {
           <WhyChoose />
 
           {/* STATS SECTION */}
-          <StatsSection />
+          <StatsSection serviceCount={services.length} />
         </div>
 
         {/* ABOUT SECTION - E-E-A-T Signal */}
@@ -140,7 +140,7 @@ export default async function Home() {
             {/* COACHING PROCESS */}
             <CoachingProcess />
 
-            <ServiceGrid services={coachingServices} latestId={latestCoachingId} theme="dark" />
+            <ServiceGrid services={coachingServices} latestId={latestCoachingId} theme="dark" allServices={services} />
           </div>
         </section>
 
@@ -165,7 +165,7 @@ export default async function Home() {
                   </span>
                 </h2>
                 <p className="text-slate-600 text-base md:text-lg font-medium leading-relaxed max-w-md mx-auto lg:ml-auto lg:mr-0 backdrop-blur-sm bg-white/30 p-4 rounded-xl border border-white/40" itemProp="description">
-                  Massages bien-être à domicile dans le Var (83), réservés aux femmes. 
+                  Massages bien-être à domicile ou en cabinet dans le Var (83). 
                   <span className="block mt-2 font-bold text-slate-900">
                     Madérothérapie, drainage lymphatique, massage sportif.
                   </span>
@@ -181,7 +181,7 @@ export default async function Home() {
             {/* MASSAGE AMBIANCE */}
             <MassageAmbiance />
 
-            <ServiceGrid services={massageServices} latestId={latestSoinId} theme="light" />
+            <ServiceGrid services={massageServices} latestId={latestSoinId} theme="light" allServices={services} />
           </div>
         </section>
 

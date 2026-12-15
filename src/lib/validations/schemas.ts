@@ -76,6 +76,13 @@ export const serviceSchema = z.object({
     },
     z.enum(['slot', 'slot_onsite', 'none'])
   ),
+  image: z.preprocess(
+    (val) => {
+      if (val === '' || val === null || val === undefined) return null;
+      return String(val).trim();
+    },
+    z.string().max(500, 'Le chemin de l\'image ne peut pas dépasser 500 caractères').nullable().optional()
+  ),
   objective: z.preprocess(
     (val) => {
       if (val === '' || val === null || val === undefined) return null;

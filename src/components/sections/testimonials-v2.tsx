@@ -12,8 +12,8 @@ const TESTIMONIALS = [
     color: 'bg-training',
   },
   {
-    initials: 'TD',
-    name: 'Thomas D.',
+    initials: 'CD',
+    name: 'Camille D.',
     text: 'Le massage post-course est magique. Je récupère deux fois plus vite et mes douleurs ont disparu. Un vrai game-changer.',
     rating: 5,
     color: 'bg-care',

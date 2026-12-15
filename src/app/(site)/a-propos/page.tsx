@@ -9,7 +9,7 @@ const SITE_URL = 'https://sab-fit.com';
 export const metadata: Metadata = {
   title: 'À propos de Sabrina | Coach sportive diplômée — Var (83)',
   description:
-    'Sabrina Compan, fondatrice de Sab-Fit : coach sportive diplômée d\'État (BP JEPS) et praticienne en massages bien-être. 15 ans d\'expérience, 200+ clients accompagnés dans le Var.',
+    'Sabrina Compan, fondatrice de Sab-Fit : coach sportive diplômée d\'État (BP JEPS) et praticienne en massages bien-être. 15 ans d\'expérience, 500+ clients accompagnés dans le Var.',
   alternates: {
     canonical: `${SITE_URL}/a-propos`,
   },
@@ -128,7 +128,7 @@ export default function AboutPage() {
             <p className="text-xs text-slate-600 uppercase tracking-wide mt-1">ans d&apos;expérience</p>
           </div>
           <div className="bg-gradient-to-br from-rose-100 to-rose-50 rounded-xl p-4 text-center">
-            <p className="text-3xl font-black text-rose-400">200+</p>
+            <p className="text-3xl font-black text-rose-400">500+</p>
             <p className="text-xs text-slate-600 uppercase tracking-wide mt-1">clients accompagnés</p>
           </div>
           <div className="bg-gradient-to-br from-cyan-100 to-cyan-50 rounded-xl p-4 text-center">

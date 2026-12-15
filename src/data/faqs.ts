@@ -16,11 +16,11 @@ export const FAQS = [
   },
   {
     q: 'Quels sont les moyens de paiement ?',
-    a: 'Carte bancaire en ligne (via Stripe), paiement en 3x sans frais avec Klarna, ou espèces/CB sur place le jour de la séance.',
+    a: 'Carte bancaire ou PayPal en ligne (via Stripe), paiement en 3x sans frais avec Klarna, ou espèces/CB sur place le jour de la séance.',
   },
   {
     q: 'Puis-je offrir une séance en cadeau ?',
-    a: 'Oui ! Contactez-nous via le formulaire pour un bon cadeau personnalisé. Une belle idée pour faire découvrir le coaching ou le massage à vos proches.',
+    a: 'Oui ! Contactez Sabrina par téléphone au 06 66 26 24 29 ou par email à contact@sab-fit.com pour un bon cadeau personnalisé. Une belle idée pour faire découvrir le coaching ou le massage à vos proches.',
   },
   {
     q: 'Quelle tenue pour une séance de coaching ?',
@@ -28,7 +28,7 @@ export const FAQS = [
   },
   {
     q: 'Le massage est-il remboursé ?',
-    a: 'Les massages bien-être ne sont pas remboursés par la Sécurité Sociale, mais certaines mutuelles prennent en charge les séances de kiné. Renseignez-vous auprès de la vôtre.',
+    a: 'Les massages bien-être ne sont pas remboursés par la Sécurité Sociale. Certaines mutuelles proposent des forfaits bien-être : renseignez-vous auprès de la vôtre.',
   },
   {
     q: 'Combien de temps avant de voir des résultats ?',

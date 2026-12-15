@@ -19,6 +19,7 @@ export type Service = {
   subcategory?: string | null;
   sessionsIncluded?: number;
   bookingMode?: string;
+  image?: string | null;
   price: string;
   originalPrice?: string; // Prix barré (ex: 49€)
   description: string;

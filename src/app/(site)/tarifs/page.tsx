@@ -85,7 +85,7 @@ export default async function TarifsPage() {
             name: 'Quels sont les tarifs du coaching sportif ?',
             acceptedAnswer: {
               '@type': 'Answer',
-              text: 'Les tarifs du coaching sportif à domicile dans le Var commencent à 50 € la séance individuelle, avec des packs de 5 ou 10 séances plus avantageux. Le détail complet est disponible sur la page tarifs de sab-fit.com.',
+              text: 'Les tarifs du coaching sportif à domicile dans le Var commencent à 35 € la séance découverte (1ère séance), puis 50 € la séance individuelle, avec des packs de 5 à 20 séances plus avantageux. Le détail complet est disponible sur la page tarifs de sab-fit.com.',
             },
           },
           {
@@ -189,7 +189,7 @@ export default async function TarifsPage() {
             </span>
           </h1>
           <p className="text-slate-600 text-lg font-medium mt-4 max-w-2xl">
-            Des prix clairs, sans surprise. Paiement en ligne sécurisé (CB, PayPal, Klarna 3x sans frais) ou sur place en espèces.
+            Des prix clairs, sans surprise. Paiement en ligne sécurisé (CB, PayPal, Klarna 3x sans frais) ou sur place (espèces ou CB).
           </p>
         </header>
 
