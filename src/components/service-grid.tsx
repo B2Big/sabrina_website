@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Service } from '@/data/content';
 import { ServiceCard } from '@/components/service-card';
 import { cn } from '@/lib/utils';
@@ -33,6 +33,7 @@ type ServiceGridProps = {
  */
 export function ServiceGrid({ services, latestId, theme = 'light', allServices }: ServiceGridProps) {
   const [selected, setSelected] = useState<string>('all');
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const present = useMemo(() => {
     const counts = new Map<string, number>();
@@ -58,8 +59,31 @@ export function ServiceGrid({ services, latestId, theme = 'light', allServices }
 
   const isDark = theme === 'dark';
 
+  const handleSelect = (key: string) => {
+    setSelected(key);
+  };
+
+  // Après application du filtre (grille redimensionnée), remonte sur les premières cartes
+  const firstRenderRef = useRef(true);
+  useEffect(() => {
+    if (firstRenderRef.current) {
+      firstRenderRef.current = false;
+      return;
+    }
+    const id = requestAnimationFrame(() => {
+      const el = rootRef.current;
+      if (!el) return;
+      const offset = window.matchMedia('(min-width: 768px)').matches ? 84 : 12;
+      const top = el.getBoundingClientRect().top + window.scrollY - offset;
+      if (window.scrollY > top) {
+        window.scrollTo({ top, behavior: 'smooth' });
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [selected]);
+
   return (
-    <div>
+    <div ref={rootRef}>
       {present.length > 1 && (
         <div
           className="sticky top-3 md:top-20 z-30 mb-8 md:mb-10 flex flex-wrap items-center gap-2"
@@ -75,7 +99,7 @@ export function ServiceGrid({ services, latestId, theme = 'light', allServices }
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setSelected(key)}
+                onClick={() => handleSelect(key)}
                 className={cn(
                   'px-4 py-2 rounded-full text-xs md:text-sm font-black uppercase tracking-wider transition-colors border-2 whitespace-nowrap',
                   isDark
@@ -102,7 +126,16 @@ export function ServiceGrid({ services, latestId, theme = 'light', allServices }
         </div>
       )}
 
-      <article className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-8 lg:gap-10 relative z-10">
+      <article
+        className={cn(
+          'grid gap-5 md:gap-8 lg:gap-10 relative z-10',
+          visible.length === 1
+            ? 'grid-cols-1 max-w-sm mx-auto'
+            : visible.length === 2
+              ? 'grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto'
+              : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+        )}
+      >
         {visible.map((service, index) => (
           <ServiceCard
             key={service.id}

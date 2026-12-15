@@ -21,6 +21,9 @@ import { TestimonialsV2 } from "@/components/sections/testimonials-v2";
 import { FaqVisual } from "@/components/sections/faq-visual";
 import { MapPin } from "lucide-react";
 
+// ISR : les prestations ajoutées/modifiées dans l'admin apparaissent sans redéploiement.
+export const revalidate = 60;
+
 export default async function Home() {
   const [dbServices, promotions] = await Promise.all([
     getAllServices(),
