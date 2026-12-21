@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Home, Dumbbell, Sparkles, CalendarClock, Instagram } from 'lucide-react';import Link from 'next/link';
+import { Home, Dumbbell, Sparkles, CalendarClock, Instagram, BookOpen } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { CONTACT_INFO } from '@/data/content';
 
@@ -14,6 +16,7 @@ type NavItem = {
 
 export function MobileNav() {
   const [scrolled, setScrolled] = useState(false);
+  const pathname = usePathname();
 
   // Effet au scroll : la barre reste toujours visible, le verre se densifie
   // simplement une fois la page défilée.
@@ -46,6 +49,7 @@ export function MobileNav() {
     { label: 'Accueil', icon: Home, href: '/' },
     { label: 'Coaching', icon: Dumbbell, href: '/#coaching' },
     { label: 'Massage', icon: Sparkles, href: '/#massage' },
+    { label: 'Blog', icon: BookOpen, href: '/blog' },
     { label: 'Créneaux', icon: CalendarClock, href: '/#creneaux' },
     { label: 'Instagram', icon: Instagram, href: CONTACT_INFO.instagram, external: true },
   ];
@@ -64,20 +68,26 @@ export function MobileNav() {
       </svg>
       <div
         className={cn(
-          'liquid-glass max-w-lg mx-auto px-5 py-1.5 rounded-full transition-all duration-300',
+          'liquid-glass max-w-lg mx-auto px-2.5 sm:px-4 py-1.5 rounded-full transition-all duration-300',
           scrolled && 'is-scrolled'
         )}
       >
         <nav className="flex justify-between items-center max-w-md mx-auto">
           {NAV_ITEMS.map((item) => {
+            const isActive = item.href === '/'
+              ? pathname === '/'
+              : item.href === '/blog'
+                ? pathname.startsWith('/blog')
+                : false;
             const className = cn(
-              'nav-glass-item flex flex-1 flex-col items-center gap-0.5 px-1 py-1.5 rounded-xl transition-colors min-w-0',
-              'active:scale-95'
+              'nav-glass-item flex flex-1 flex-col items-center gap-0.5 px-0.5 py-1.5 rounded-xl transition-colors min-w-0',
+              'active:scale-95',
+              isActive && 'bg-white/15'
             );
             const content = (
               <>
-                <item.icon className="w-5 h-5 shrink-0" />
-                <span className="text-[10px] font-bold uppercase tracking-tight truncate max-w-full">{item.label}</span>
+                <item.icon className="w-[18px] h-[18px] sm:w-5 sm:h-5 shrink-0" />
+                <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-tight truncate max-w-full">{item.label}</span>
               </>
             );
 
@@ -88,7 +98,7 @@ export function MobileNav() {
                   href={item.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Instagram Sab-Fit"
+                  aria-label={item.label === "Instagram" ? "Instagram Sab-Fit" : item.label}
                   className={className}
                 >
                   {content}
@@ -97,7 +107,7 @@ export function MobileNav() {
             }
 
             return (
-              <Link key={item.label} href={item.href} className={className}>
+              <Link key={item.label} href={item.href} className={className} aria-current={isActive ? 'page' : undefined}>
                 {content}
               </Link>
             );

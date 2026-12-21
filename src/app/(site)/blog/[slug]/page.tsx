@@ -93,7 +93,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           name: 'Sab-Fit Coaching & Massage',
         },
         mainEntityOfPage: `${SITE_URL}/blog/${post.slug}`,
-        image: `${SITE_URL}${post.image}`,
+        image: post.image.startsWith('http') ? post.image : `${SITE_URL}${post.image}`,
       },
       {
         '@type': 'BreadcrumbList',
@@ -216,6 +216,27 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                   <h3 className="font-black text-slate-900 mb-1">{item.q}</h3>
                   <p className="text-slate-600 text-sm leading-relaxed">{item.a}</p>
                 </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Prestations associées (maillage interne SEO) */}
+        {post.relatedServices && post.relatedServices.length > 0 && (
+          <section className="mb-12">
+            <h2 className="text-2xl font-black text-slate-900 mb-4 tracking-tight">Prestations associées</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {post.relatedServices.map((svc) => (
+                <Link
+                  key={svc.slug}
+                  href={`/services/${svc.slug}`}
+                  className="flex items-center justify-between gap-3 bg-white border-2 border-slate-200 rounded-2xl p-4 hover:-translate-y-0.5 hover:border-slate-400 transition-all shadow-[3px_4px_0px_0px_rgba(45,42,38,0.12)]"
+                >
+                  <span className="font-black text-slate-900 text-sm md:text-base">{svc.title}</span>
+                  <span className="text-xs font-black text-training uppercase tracking-wider shrink-0 inline-flex items-center gap-1">
+                    Découvrir <ChevronRight className="w-4 h-4" />
+                  </span>
+                </Link>
               ))}
             </div>
           </section>
