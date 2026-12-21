@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
-import { ServiceFormData } from '@/app/admin/actions'
+import { ServiceFormData, uploadServiceImage } from '@/app/admin/actions'
 import { Plus, X, Trash2 } from 'lucide-react'
 import { formatServiceDuration } from '@/lib/duration'
 
@@ -74,6 +74,9 @@ export function ServiceForm({ initialData, onSubmit, onCancel, isLoading }: Serv
 
   const [formData, setFormData] = useState<ServiceFormData>(() => createInitialState(initialData))
   const [newFeature, setNewFeature] = useState('')
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const [imageError, setImageError] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Synchroniser le state quand initialData change
   useEffect(() => {
@@ -110,6 +113,28 @@ export function ServiceForm({ initialData, onSubmit, onCancel, isLoading }: Serv
 
   const removeFeature = (index: number) => {
     setFormData(prev => ({ ...prev, features: prev.features.filter((_, i) => i !== index) }))
+  }
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setImageError(null)
+    setUploadingImage(true)
+    try {
+      const fd = new FormData()
+      fd.append('file', file)
+      const res = await uploadServiceImage(fd)
+      if (res.success && res.url) {
+        setFormData(prev => ({ ...prev, image: res.url }))
+      } else {
+        setImageError(res.error || "Envoi échoué")
+      }
+    } catch {
+      setImageError('Erreur réseau')
+    } finally {
+      setUploadingImage(false)
+      e.target.value = ''
+    }
   }
 
   return (
@@ -299,22 +324,51 @@ export function ServiceForm({ initialData, onSubmit, onCancel, isLoading }: Serv
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-slate-700">Illustration (chemin image)</label>
+            <label className="text-sm font-medium text-slate-700">Photo de la prestation</label>
             <input
-              name="image"
-              value={formData.image || ''}
-              onChange={handleChange}
-              className="w-full p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/10 outline-none"
-              placeholder="/img/sabrina/massage/webp/756.webp"
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={handleImageUpload}
             />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingImage}
+                className="min-h-[44px] px-4 rounded-lg bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 disabled:opacity-50"
+              >
+                {uploadingImage ? 'Envoi en cours...' : formData.image ? 'Changer la photo' : 'Choisir une photo'}
+              </button>
+              {formData.image && !uploadingImage && (
+                <button
+                  type="button"
+                  onClick={() => setFormData(prev => ({ ...prev, image: '' }))}
+                  className="min-h-[44px] px-4 rounded-lg border border-slate-200 text-slate-500 text-sm font-bold hover:bg-slate-50"
+                >
+                  Retirer
+                </button>
+              )}
+            </div>
+            {imageError && (
+              <p className="text-xs text-red-600 font-bold">{imageError}</p>
+            )}
             {formData.image && (
               <img
                 src={formData.image}
                 alt="Aperçu"
-                className="w-full h-32 object-cover rounded-lg border border-slate-200"
+                className="w-full h-40 object-cover rounded-lg border border-slate-200"
               />
             )}
-            <p className="text-xs text-slate-400">Chemin public d&apos;une image (ex. /img/sabrina/...). Vide = pas d&apos;illustration.</p>
+            <input
+              name="image"
+              value={formData.image || ''}
+              onChange={handleChange}
+              className="w-full p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/10 outline-none text-xs text-slate-500"
+              placeholder="ou chemin/URL d'une image"
+            />
+            <p className="text-xs text-slate-400">Depuis ton téléphone, choisis une photo (JPG/PNG, max 5 Mo). Elle s&apos;affiche automatiquement sur la carte du site.</p>
           </div>
 
           <div className="space-y-2">

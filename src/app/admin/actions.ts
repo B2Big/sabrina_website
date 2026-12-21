@@ -7,6 +7,7 @@ import { serviceSchema, promotionSchema } from '@/lib/validations/schemas'
 import { z } from 'zod'
 import { logAdminAction } from '@/lib/audit'
 import { formatServiceDuration } from '@/lib/duration'
+import { createClient } from '@supabase/supabase-js'
 import { deleteGoogleEventForReservation } from '@/lib/google-calendar'
 
 export async function signOut() {
@@ -575,4 +576,59 @@ export async function removeAvailabilitySlot(id: string) {
 
   revalidatePath('/admin')
   return { success: true }
+}
+
+// ============================================
+// UPLOAD IMAGE PRESTATION (Supabase Storage)
+// ============================================
+
+export async function uploadServiceImage(
+  formData: FormData
+): Promise<{ success: boolean; url?: string; error?: string }> {
+  try {
+    await requireAdmin()
+
+    const file = formData.get('file')
+    if (!file || typeof file === 'string') {
+      return { success: false, error: 'Aucun fichier reçu' }
+    }
+
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/avif']
+    if (!allowed.includes(file.type)) {
+      return { success: false, error: 'Format non supporté (JPG, PNG ou WEBP)' }
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      return { success: false, error: 'Image trop lourde (max 5 Mo)' }
+    }
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!supabaseUrl || !serviceKey) {
+      return { success: false, error: 'Stockage non configuré' }
+    }
+
+    const sb = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+
+    const rawExt = (file.name.split('.').pop() || 'jpg').toLowerCase()
+    const ext = ['jpg', 'jpeg', 'png', 'webp', 'avif'].includes(rawExt) ? rawExt : 'jpg'
+    const filename = `services/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+    const buffer = Buffer.from(await file.arrayBuffer())
+
+    const { error } = await sb.storage.from('services').upload(filename, buffer, {
+      contentType: file.type || 'image/jpeg',
+      upsert: false,
+    })
+    if (error) {
+      console.error('[UPLOAD] Erreur Supabase Storage:', error.message)
+      return { success: false, error: 'Échec de l\'envoi de la photo' }
+    }
+
+    const { data } = sb.storage.from('services').getPublicUrl(filename)
+    return { success: true, url: data.publicUrl }
+  } catch (error) {
+    console.error('[UPLOAD] Erreur:', error)
+    return { success: false, error: "Erreur lors de l'envoi de la photo" }
+  }
 }
