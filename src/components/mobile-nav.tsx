@@ -27,6 +27,14 @@ const MENU_ITEMS: NavItem[] = [
   { label: 'Instagram', icon: Instagram, href: CONTACT_INFO.instagram, external: true },
 ];
 
+function scrollToSection(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const offset = window.matchMedia('(min-width: 768px)').matches ? 84 : 12;
+  const top = el.getBoundingClientRect().top + window.scrollY - offset;
+  window.scrollTo({ top, behavior: 'smooth' });
+}
+
 export function MobileNav() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -81,7 +89,7 @@ export function MobileNav() {
   }, []);
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 md:hidden px-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+    <div className="fixed inset-x-0 bottom-0 z-[70] md:hidden px-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pointer-events-none">
       {/* Filtre SVG : déformation du contenu derrière la barre (réfraction liquid glass).
           Placé dans le conteneur fixe pour rester toujours dans le viewport. */}
       <svg aria-hidden="true" width="0" height="0" className="absolute pointer-events-none">
@@ -93,7 +101,7 @@ export function MobileNav() {
         </defs>
       </svg>
 
-      <div ref={menuRef} className="relative max-w-lg mx-auto">
+      <div ref={menuRef} className="relative max-w-lg mx-auto pointer-events-auto">
         {/* Menu burger : Blog + Instagram */}
         {menuOpen && (
           <div id="mobile-more-menu" className="absolute right-0 bottom-full mb-2 w-56 liquid-glass rounded-2xl p-2 shadow-2xl">
@@ -101,7 +109,7 @@ export function MobileNav() {
               {MENU_ITEMS.map((item) => {
                 const isActive = item.href === '/blog' && pathname.startsWith('/blog');
                 const className = cn(
-                  'nav-glass-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-colors min-h-[44px]',
+                  'nav-glass-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-colors min-h-[44px] touch-manipulation select-none [-webkit-tap-highlight-color:transparent]',
                   isActive && 'bg-white/15'
                 );
                 const content = (
@@ -143,7 +151,7 @@ export function MobileNav() {
 
         <div
           className={cn(
-            'liquid-glass mx-auto px-2.5 sm:px-4 py-1.5 rounded-full transition-all duration-300',
+            'liquid-glass mx-auto px-2.5 sm:px-4 py-1.5 rounded-full transition-[background,box-shadow] duration-300',
             scrolled && 'is-scrolled'
           )}
         >
@@ -151,10 +159,31 @@ export function MobileNav() {
             {MAIN_ITEMS.map((item) => {
               const isActive = item.href === '/' && pathname === '/';
               const className = cn(
-                'nav-glass-item flex flex-1 flex-col items-center gap-0.5 px-0.5 py-1.5 rounded-xl transition-colors min-w-0',
+                'nav-glass-item flex flex-1 flex-col items-center gap-0.5 px-0.5 py-1.5 rounded-xl transition-colors min-w-0 touch-manipulation select-none [-webkit-tap-highlight-color:transparent]',
                 'active:scale-95',
                 isActive && 'bg-white/15'
               );
+              const isHashOnHome = item.href.startsWith('/#') && pathname === '/';
+              if (isHashOnHome) {
+                const sectionId = item.href.slice(2);
+                return (
+                  <a
+                    key={item.label}
+                    href={`#${sectionId}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      scrollToSection(sectionId);
+                    }}
+                    className={className}
+                    aria-current={isActive ? 'page' : undefined}
+                  >
+                    <item.icon className="w-[18px] h-[18px] sm:w-5 sm:h-5 shrink-0" />
+                    <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-tight truncate max-w-full">
+                      {item.label}
+                    </span>
+                  </a>
+                );
+              }
               return (
                 <Link
                   key={item.label}
@@ -178,7 +207,7 @@ export function MobileNav() {
               aria-controls="mobile-more-menu"
               aria-label={menuOpen ? 'Fermer le menu' : 'Plus de liens (Blog, Instagram)'}
               className={cn(
-                'nav-glass-item flex flex-1 flex-col items-center gap-0.5 px-0.5 py-1.5 rounded-xl transition-colors min-w-0 active:scale-95',
+                'nav-glass-item flex flex-1 flex-col items-center gap-0.5 px-0.5 py-1.5 rounded-xl transition-colors min-w-0 active:scale-95 touch-manipulation select-none [-webkit-tap-highlight-color:transparent]',
                 menuOpen && 'bg-white/15'
               )}
             >
