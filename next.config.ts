@@ -46,6 +46,12 @@ const withPWA = withPWAInit({
 const nextConfig: NextConfig = {
   reactCompiler: true,
   turbopack: {},
+  experimental: {
+    // Les photos de téléphone dépassent souvent 1 Mo (limite par défaut des Server Actions)
+    serverActions: {
+      bodySizeLimit: '8mb',
+    },
+  },
   
   // Optimisation images pour performance mobile
   images: {

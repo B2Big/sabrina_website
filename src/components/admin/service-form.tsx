@@ -35,6 +35,40 @@ interface ServiceFormProps {
   isLoading: boolean
 }
 
+
+// Redimensionne/compresse la photo côté téléphone avant l'envoi (max 1600px, JPEG ~0.5 Mo)
+async function compressImageFile(file: File): Promise<File> {
+  try {
+    if (!file.type.startsWith('image/')) return file;
+    const bitmap = await createImageBitmap(file);
+    const MAX = 1600;
+    const scale = Math.min(1, MAX / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size < 900_000) {
+      bitmap.close?.();
+      return file;
+    }
+    const width = Math.round(bitmap.width * scale);
+    const height = Math.round(bitmap.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      bitmap.close?.();
+      return file;
+    }
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close?.();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.82)
+    );
+    if (!blob) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
+
 export function ServiceForm({ initialData, onSubmit, onCancel, isLoading }: ServiceFormProps) {
   // Helper to strip " €" for the form display
   const cleanPrice = (price: string) => price.replace(/[^0-9.]/g, '');
@@ -121,8 +155,13 @@ export function ServiceForm({ initialData, onSubmit, onCancel, isLoading }: Serv
     setImageError(null)
     setUploadingImage(true)
     try {
+      const optimized = await compressImageFile(file)
+      if (optimized.size > 6 * 1024 * 1024) {
+        setImageError('Photo trop lourde, choisis une autre image')
+        return
+      }
       const fd = new FormData()
-      fd.append('file', file)
+      fd.append('file', optimized)
       const res = await uploadServiceImage(fd)
       if (res.success && res.url) {
         setFormData(prev => ({ ...prev, image: res.url }))
@@ -130,7 +169,7 @@ export function ServiceForm({ initialData, onSubmit, onCancel, isLoading }: Serv
         setImageError(res.error || "Envoi échoué")
       }
     } catch {
-      setImageError('Erreur réseau')
+      setImageError("Erreur lors de l'envoi — vérifie ta connexion et réessaie")
     } finally {
       setUploadingImage(false)
       e.target.value = ''
