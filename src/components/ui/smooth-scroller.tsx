@@ -21,10 +21,13 @@ export function SmoothScroller() {
     }
 
     frameId = requestAnimationFrame(raf);
+    // Exposé pour les scrolls programmatiques (barre de navigation, ancres)
+    (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
 
     return () => {
       cancelAnimationFrame(frameId);
       lenis.destroy();
+      delete (window as unknown as { __lenis?: Lenis }).__lenis;
     };
   }, []);
 

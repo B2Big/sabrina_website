@@ -8,8 +8,8 @@ import { Button } from './ui/button';
 import { CONTACT_INFO } from '@/data/content';
 
 const navLinks = [
-  { name: 'Coaching', href: '#coaching' },
-  { name: 'Massage', href: '#massage' },
+  { name: 'Coaching', href: '/#coaching' },
+  { name: 'Massage', href: '/#massage' },
   { name: 'Blog', href: '/blog' },
 ];
 
@@ -42,14 +42,25 @@ export function Navbar() {
           <ul className="hidden md:flex items-center gap-1 px-1" role="menubar">
             {navLinks.map((link) => (
               <li key={link.name} role="none" itemProp="name">
-                <Link
-                  href={link.href}
-                  className="nav-glass-item px-5 py-2.5 text-sm font-semibold rounded-xl transition-all hover:brightness-110"
-                  role="menuitem"
-                  itemProp="url"
-                >
-                  {link.name}
-                </Link>
+                {link.href.startsWith('/#') ? (
+                  <a
+                    href={link.href}
+                    className="nav-glass-item px-5 py-2.5 text-sm font-semibold rounded-xl transition-all hover:brightness-110"
+                    role="menuitem"
+                    itemProp="url"
+                  >
+                    {link.name}
+                  </a>
+                ) : (
+                  <Link
+                    href={link.href}
+                    className="nav-glass-item px-5 py-2.5 text-sm font-semibold rounded-xl transition-all hover:brightness-110"
+                    role="menuitem"
+                    itemProp="url"
+                  >
+                    {link.name}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
@@ -68,9 +79,9 @@ export function Navbar() {
             </a>
 
             <Button variant="training" size="sm" className="rounded-lg px-6 h-10 shadow-lg shadow-training/20" asChild>
-              <Link href="#contact" className="flex items-center gap-2">
+              <a href="/#contact" className="flex items-center gap-2">
                 Réserver <ArrowUpRight className="w-4 h-4" />
-              </Link>
+              </a>
             </Button>
 
             <button
@@ -98,7 +109,7 @@ export function Navbar() {
             <ul className="flex flex-col gap-2" role="menu">
               {navLinks.map((link) => (
                 <li key={link.name} role="none">
-                  <Link
+                  <a
                     href={link.href}
                     onClick={() => setIsOpen(false)}
                     className="p-4 text-xl font-bold text-slate-800 hover:bg-slate-50 rounded-xl transition-colors flex justify-between items-center"
@@ -106,7 +117,7 @@ export function Navbar() {
                   >
                     {link.name}
                     <ArrowUpRight className="w-5 h-5 text-slate-400" />
-                  </Link>
+                  </a>
                 </li>
               ))}
               <li className="h-px bg-slate-100 my-2" role="separator" />
@@ -126,7 +137,7 @@ export function Navbar() {
               </li>
               <li role="none">
                 <Button className="w-full h-14 text-lg rounded-xl" onClick={() => setIsOpen(false)} asChild>
-                  <Link href="#contact" role="menuitem">Prendre RDV maintenant</Link>
+                  <a href="/#contact" role="menuitem">Prendre RDV maintenant</a>
                 </Button>
               </li>
             </ul>

@@ -35,8 +35,8 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '5 min',
     excerpt:
       'Un kilo par semaine, des résultats visibles en un mois : voici ce qu\'il faut réellement attendre d\'un programme de perte de poids accompagné.',
-    image: '/img/sabrina/sport/webp/IMG_9920_1_1.webp',
-    imageAlt: 'Séance de coaching sportif personnalisé pour la perte de poids dans le Var (83)',
+    image: '/img/blog/perte-de-poids-combien-de-temps-resultats.jpg',
+    imageAlt: 'Perte de poids : combien de temps pour voir des résultats — blog Sab-Fit Var (83)',
     sections: [
       {
         paragraphs: [
@@ -152,8 +152,8 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '4 min',
     excerpt:
       'Toulon, Hyères, La Seyne-sur-Mer : le coaching à domicile lève tous les obstacles entre vous et la régularité sportive.',
-    image: '/img/sabrina/sport/webp/IMG_9800_1.webp',
-    imageAlt: 'Coaching sportif à domicile avec matériel fourni dans le Var (83)',
+    image: '/img/blog/coaching-domicile-var-5-raisons.jpg',
+    imageAlt: 'Coaching à domicile dans le Var : 5 bonnes raisons — blog Sab-Fit',
     sections: [
       {
         paragraphs: [
@@ -655,65 +655,6 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         q: 'Combien coûte le Signature Visage Glow Recovery ?',
         a: 'Le soin est proposé à 65 € dans le Var (83), à domicile ou en cabinet.',
-      },
-    ],
-  },
-  {
-    slug: 'madero-1h-ou-intense-1h30',
-    title: 'Madérothérapie 1h ou Intense 1h30 : quelle séance choisir ?',
-    metaDescription:
-      'Madérothérapie classique (1h, 70 €) ou Madérothérapie Intense (1h30, 90 €) : différences, indications et conseils pour choisir la séance adaptée à vos objectifs.',
-    category: 'Massage',
-    date: '2026-12-21',
-    readTime: '4 min',
-    excerpt:
-      'Même technique sculptante, deux formats : découvrez laquelle des deux madérothérapies correspond le mieux à votre silhouette et à vos besoins.',
-    image: '/img/blog/madero-1h-ou-intense-1h30.jpg',
-    imageAlt: 'Madérothérapie 1h ou Intense 1h30 — blog Sab-Fit',
-    relatedServices: [
-      { title: 'Madérothérapie', slug: 'maderotherapie' },
-      { title: 'Madérothérapie Intense', slug: 'maderotherapie-intense' },
-    ],
-    sections: [
-      {
-        paragraphs: [
-          'La madérothérapie est un massage remodelant réalisé avec des accessoires en bois pour stimuler la circulation, drainer et raffermir les tissus. Chez Sab-Fit, elle existe en deux formats : 1h (70 €) et Intense 1h30 (90 €).',
-        ],
-      },
-      {
-        heading: 'La Madérothérapie 1h (70 €)',
-        paragraphs: [
-          'Idéale pour une première découverte ou un entretien régulier : elle cible les zones de rétention d\'eau, les tensions musculaires et l\'aspect cellulite, tout en offrant un vrai moment de récupération. C\'est la séance polyvalente à programmer une fois par mois ou en complément du sport.',
-        ],
-      },
-      {
-        heading: 'La Madérothérapie Intense 1h30 (90 €)',
-        paragraphs: [
-          'Format long pour un travail plus complet et plus profond : plus de temps par zone, ce qui permet de cibler davantage le ventre, les jambes ou le dos selon vos besoins. Recommandée pour une cure de 5 séances (Cure Profonde) ou lorsque vous souhaitez un effet sculptant plus marqué.',
-        ],
-      },
-      {
-        heading: 'Comment choisir ?',
-        list: [
-          'Vous découvrez la technique → Madérothérapie 1h',
-          'Vous voulez un entretien régulier → 1h, 1 fois par mois',
-          'Vous ciblez plusieurs zones ou voulez un effet intense → Intense 1h30',
-          'Vous suivez une cure → la version 1h30 est idéale en Cure Profonde',
-        ],
-      },
-    ],
-    faq: [
-      {
-        q: 'Quelle différence entre madérothérapie 1h et Intense 1h30 ?',
-        a: 'La technique est la même (accessoires en bois), mais la version Intense dure 1h30 au lieu d\'1h : le travail est plus complet et plus profond sur les zones ciblées.',
-      },
-      {
-        q: 'Combien coûtent les deux madérothérapies ?',
-        a: 'La Madérothérapie d\'1h est à 70 € et la Madérothérapie Intense de 1h30 à 90 €, dans le Var (83).',
-      },
-      {
-        q: 'La madérothérapie est-elle douloureuse ?',
-        a: 'Les manœuvres sont fermes mais adaptées à votre sensibilité. Une sensation d\'intensité est normale, la douleur non.',
       },
     ],
   },

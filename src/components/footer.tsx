@@ -34,7 +34,7 @@ export function Footer() {
             <h4 className="text-slate-900 font-bold uppercase tracking-wider text-xs">Navigation</h4>
             <ul className="space-y-2">
               <li>
-                <Link href="#coaching" className="text-slate-500 hover:text-training transition-colors text-sm">
+                <Link href="/#coaching" className="text-slate-500 hover:text-training transition-colors text-sm">
                   Coaching Fitness
                 </Link>
               </li>
@@ -44,17 +44,17 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="#massage" className="text-slate-500 hover:text-care transition-colors text-sm">
+                <Link href="/#massage" className="text-slate-500 hover:text-care transition-colors text-sm">
                   Massages Bien-être
                 </Link>
               </li>
               <li>
-                <Link href="#about" className="text-slate-500 hover:text-training transition-colors text-sm">
+                <Link href="/#about" className="text-slate-500 hover:text-training transition-colors text-sm">
                   Qui est Sabrina ?
                 </Link>
               </li>
               <li>
-                <Link href="#contact" className="text-slate-500 hover:text-care transition-colors text-sm">
+                <Link href="/#contact" className="text-slate-500 hover:text-care transition-colors text-sm">
                   Contact & Réservation
                 </Link>
               </li>

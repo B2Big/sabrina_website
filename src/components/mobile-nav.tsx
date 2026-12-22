@@ -27,12 +27,23 @@ const MENU_ITEMS: NavItem[] = [
   { label: 'Instagram', icon: Instagram, href: CONTACT_INFO.instagram, external: true },
 ];
 
+type LenisLike = { scrollTo: (target: number | HTMLElement, opts?: Record<string, unknown>) => void };
+
+function smoothScrollTo(top: number) {
+  const lenis = (window as unknown as { __lenis?: LenisLike }).__lenis;
+  if (lenis) {
+    lenis.scrollTo(top, { duration: 0.8 });
+  } else {
+    window.scrollTo({ top, behavior: 'smooth' });
+  }
+}
+
 function scrollToSection(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
   const offset = window.matchMedia('(min-width: 768px)').matches ? 84 : 12;
   const top = el.getBoundingClientRect().top + window.scrollY - offset;
-  window.scrollTo({ top, behavior: 'smooth' });
+  smoothScrollTo(top);
 }
 
 export function MobileNav() {
@@ -54,6 +65,24 @@ export function MobileNav() {
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+
+  // Atterrissage sur un ancre (ex. depuis /blog vers /#coaching) : applique l'offset navbar
+  useEffect(() => {
+    if (pathname !== '/' || !window.location.hash) return;
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    const timer = setTimeout(() => scrollToSection(id), 180);
+    return () => clearTimeout(timer);
+  }, [pathname]);
+
+  // Fermer le menu avec Échap
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   // Fermer le menu au clic en dehors
   useEffect(() => {
@@ -163,19 +192,42 @@ export function MobileNav() {
                 'active:scale-95',
                 isActive && 'bg-white/15'
               );
-              const isHashOnHome = item.href.startsWith('/#') && pathname === '/';
-              if (isHashOnHome) {
+              const isHash = item.href.startsWith('/#');
+              if (isHash) {
                 const sectionId = item.href.slice(2);
                 return (
                   <a
                     key={item.label}
-                    href={`#${sectionId}`}
+                    href={item.href}
                     onClick={(e) => {
-                      e.preventDefault();
-                      scrollToSection(sectionId);
+                      if (pathname === '/') {
+                        e.preventDefault();
+                        scrollToSection(sectionId);
+                      }
                     }}
                     className={className}
                     aria-current={isActive ? 'page' : undefined}
+                  >
+                    <item.icon className="w-[18px] h-[18px] sm:w-5 sm:h-5 shrink-0" />
+                    <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-tight truncate max-w-full">
+                      {item.label}
+                    </span>
+                  </a>
+                );
+              }
+              if (item.href === '/') {
+                return (
+                  <a
+                    key={item.label}
+                    href="/"
+                    onClick={(e) => {
+                      if (pathname === '/') {
+                        e.preventDefault();
+                        smoothScrollTo(0);
+                      }
+                    }}
+                    className={className}
+                    aria-current={pathname === '/' ? 'page' : undefined}
                   >
                     <item.icon className="w-[18px] h-[18px] sm:w-5 sm:h-5 shrink-0" />
                     <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-tight truncate max-w-full">
