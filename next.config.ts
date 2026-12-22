@@ -27,7 +27,7 @@ const withPWA = withPWAInit({
             (p) => url.pathname === p || url.pathname.startsWith(p + "/")
           ),
         handler: "NetworkFirst",
-        options: { cacheName: "pages" },
+        options: { cacheName: "pages", networkTimeoutSeconds: 2 },
       },
       // Payloads RSC (App Router) : même exclusion
       {
@@ -37,7 +37,7 @@ const withPWA = withPWAInit({
             (p) => url.pathname === p || url.pathname.startsWith(p + "/")
           ),
         handler: "NetworkFirst",
-        options: { cacheName: "pages-rsc" },
+        options: { cacheName: "pages-rsc", networkTimeoutSeconds: 2 },
       },
     ],
   },

@@ -1,149 +1,240 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Menu, X, ArrowUpRight, Instagram } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { usePathname, useRouter } from 'next/navigation';
+import { Dumbbell, Sparkles, CalendarClock, Instagram, BookOpen, Menu, X, ArrowUpRight } from 'lucide-react';
 import { Button } from './ui/button';
 import { CONTACT_INFO } from '@/data/content';
+import { cn } from '@/lib/utils';
+import { scrollToSection, smoothScrollTo, setPendingScroll, consumePendingScroll } from '@/lib/scroll-nav';
 
-const navLinks = [
-  { name: 'Coaching', href: '/#coaching' },
-  { name: 'Massage', href: '/#massage' },
-  { name: 'Blog', href: '/blog' },
+const MAIN_ITEMS = [
+  { label: 'Coaching', icon: Dumbbell, href: '/#coaching' },
+  { label: 'Massage', icon: Sparkles, href: '/#massage' },
+  { label: 'Créneaux', icon: CalendarClock, href: '/#creneaux' },
+];
+
+const MENU_ITEMS = [
+  { label: 'Blog & conseils', icon: BookOpen, href: '/blog' },
+  { label: 'Instagram', icon: Instagram, href: CONTACT_INFO.instagram, external: true },
 ];
 
 export function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  // Atterrissage sur une ancre depuis une autre page (navigation SPA)
+  useEffect(() => {
+    if (pathname !== '/') return;
+    const pending = consumePendingScroll();
+    const hashId = window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : null;
+    const id = pending || hashId;
+    if (!id) return;
+    const timer = setTimeout(() => scrollToSection(id), 50);
+    return () => clearTimeout(timer);
+  }, [pathname]);
+
+  // Préchargement des routes (navigation instantanée)
+  useEffect(() => {
+    router.prefetch('/blog');
+    if (pathname !== '/') router.prefetch('/');
+  }, [router, pathname]);
+
+  useEffect(() => {
+    if (menuOpen) router.prefetch('/blog');
+  }, [menuOpen, router]);
+
+  // Fermer le menu au clic extérieur / Échap
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onClickOutside = (e: MouseEvent | TouchEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    document.addEventListener('touchstart', onClickOutside);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onClickOutside);
+      document.removeEventListener('touchstart', onClickOutside);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  const goToHash = (e: React.MouseEvent, href: string) => {
+    setMenuOpen(false);
+    const id = href.slice(2);
+    e.preventDefault();
+    if (pathname === '/') {
+      scrollToSection(id);
+    } else {
+      setPendingScroll(id);
+      router.push('/');
+    }
+  };
+
+  const goHome = (e: React.MouseEvent) => {
+    setMenuOpen(false);
+    if (pathname === '/') {
+      e.preventDefault();
+      smoothScrollTo(0, 0.25);
+    }
+  };
 
   return (
-    <>
-      <motion.nav
-        className="hidden md:flex fixed top-4 left-0 right-0 z-40 justify-center px-4 pointer-events-none"
-        role="navigation"
-        aria-label="Navigation principale"
-        itemScope
-        itemType="https://schema.org/SiteNavigationElement"
+    <nav
+      className="hidden md:flex fixed top-4 left-0 right-0 z-40 justify-center px-4 pointer-events-none"
+      role="navigation"
+      aria-label="Navigation principale"
+      itemScope
+      itemType="https://schema.org/SiteNavigationElement"
+    >
+      <div
+        ref={menuRef}
+        className="pointer-events-auto relative liquid-glass rounded-full px-2 py-2 flex items-center gap-1 md:gap-2 max-w-3xl w-full justify-between"
       >
-        <div className="pointer-events-auto liquid-glass rounded-full px-2 py-2 flex items-center gap-2 md:gap-4 max-w-2xl w-full justify-between">
-          
-          {/* Logo Pill */}
-          <Link 
-            href="/" 
-            className="bg-slate-900 text-white px-5 py-2.5 rounded-lg font-black tracking-tight hover:bg-slate-800 transition-colors flex items-center"
-            itemProp="url"
-            aria-label="Sab-Fit Coaching Fitness et Massage - Accueil"
-          >
-            <span itemProp="name">Sab-Fit</span>
-            <span className="text-training">.</span>
-          </Link>
+        {/* Logo */}
+        <Link
+          href="/"
+          onClick={goHome}
+          className="nav-gloss nav-logo-gloss text-white px-5 py-2.5 rounded-lg font-black tracking-tight transition-transform hover:-translate-y-0.5 flex items-center shrink-0"
+          itemProp="url"
+          aria-label="Sab-Fit Coaching Fitness et Massage - Accueil"
+        >
+          <span itemProp="name">Sab-Fit</span>
+          <span className="text-training">.</span>
+        </Link>
 
-          {/* Desktop Links */}
-          <ul className="hidden md:flex items-center gap-1 px-1" role="menubar">
-            {navLinks.map((link) => (
-              <li key={link.name} role="none" itemProp="name">
-                {link.href.startsWith('/#') ? (
+        {/* Liens principaux — mêmes entrées que la barre mobile */}
+        <ul className="flex items-center gap-0.5 md:gap-1 px-1" role="menubar">
+          {MAIN_ITEMS.map((item) => {
+            const isActive = item.href === '/' && pathname === '/';
+            const className = cn(
+              'nav-glass-item flex items-center gap-2 px-3 lg:px-4 py-2.5 text-sm font-semibold rounded-xl transition-all hover:brightness-110 whitespace-nowrap',
+              isActive && 'bg-white/15'
+            );
+
+            if (item.href.startsWith('/#')) {
+              return (
+                <li key={item.label} role="none" itemProp="name">
                   <a
-                    href={link.href}
-                    className="nav-glass-item px-5 py-2.5 text-sm font-semibold rounded-xl transition-all hover:brightness-110"
+                    href={item.href}
+                    onClick={(e) => goToHash(e, item.href)}
+                    className={className}
                     role="menuitem"
                     itemProp="url"
                   >
-                    {link.name}
-                  </a>
-                ) : (
-                  <Link
-                    href={link.href}
-                    className="nav-glass-item px-5 py-2.5 text-sm font-semibold rounded-xl transition-all hover:brightness-110"
-                    role="menuitem"
-                    itemProp="url"
-                  >
-                    {link.name}
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-
-          {/* CTA & Mobile Toggle */}
-          <div className="flex items-center gap-2">
-            <a
-              href={CONTACT_INFO.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden sm:flex items-center justify-center w-10 h-10 rounded-xl text-white shadow-lg hover:scale-110 transition-transform"
-              style={{ background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)' }}
-              aria-label="Instagram Sab-Fit"
-            >
-              <Instagram className="w-5 h-5" />
-            </a>
-
-            <Button variant="training" size="sm" className="rounded-lg px-6 h-10 shadow-lg shadow-training/20" asChild>
-              <a href="/#contact" className="flex items-center gap-2">
-                Réserver <ArrowUpRight className="w-4 h-4" />
-              </a>
-            </Button>
-
-            <button
-              className="md:hidden w-10 h-10 flex items-center justify-center bg-slate-100 rounded-xl text-slate-900"
-              onClick={() => setIsOpen(!isOpen)}
-              aria-label="Toggle menu"
-            >
-              {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
-        </div>
-      </motion.nav>
-
-      {/* Mobile Menu Overlay */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.nav
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed inset-x-4 top-20 z-40 bg-white/95 backdrop-blur-2xl border border-slate-200 shadow-2xl rounded-2xl p-6 md:hidden overflow-hidden"
-            role="navigation"
-            aria-label="Navigation mobile"
-          >
-            <ul className="flex flex-col gap-2" role="menu">
-              {navLinks.map((link) => (
-                <li key={link.name} role="none">
-                  <a
-                    href={link.href}
-                    onClick={() => setIsOpen(false)}
-                    className="p-4 text-xl font-bold text-slate-800 hover:bg-slate-50 rounded-xl transition-colors flex justify-between items-center"
-                    role="menuitem"
-                  >
-                    {link.name}
-                    <ArrowUpRight className="w-5 h-5 text-slate-400" />
+                    <item.icon className="w-4 h-4 shrink-0" />
+                    {item.label}
                   </a>
                 </li>
-              ))}
-              <li className="h-px bg-slate-100 my-2" role="separator" />
-              <li role="none">
-                <a
-                  href={CONTACT_INFO.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-4 text-xl font-bold text-white rounded-xl transition-colors flex justify-between items-center"
-                  style={{ background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)' }}
+              );
+            }
+
+            return (
+              <li key={item.label} role="none" itemProp="name">
+                <Link
+                  href={item.href}
+                  onClick={goHome}
+                  className={className}
                   role="menuitem"
-                  onClick={() => setIsOpen(false)}
+                  itemProp="url"
+                  aria-current={isActive ? 'page' : undefined}
                 >
-                  Instagram
-                  <Instagram className="w-5 h-5" />
-                </a>
+                  <item.icon className="w-4 h-4 shrink-0" />
+                  {item.label}
+                </Link>
               </li>
-              <li role="none">
-                <Button className="w-full h-14 text-lg rounded-xl" onClick={() => setIsOpen(false)} asChild>
-                  <a href="/#contact" role="menuitem">Prendre RDV maintenant</a>
-                </Button>
-              </li>
-            </ul>
-          </motion.nav>
-        )}
-      </AnimatePresence>
-    </>
+            );
+          })}
+        </ul>
+
+        {/* Actions : menu Plus (Blog + Instagram) + CTA Réserver */}
+        <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-controls="desktop-more-menu"
+              aria-label={menuOpen ? 'Fermer le menu' : 'Plus de liens (Blog, Instagram)'}
+              className={cn(
+                'nav-glass-item flex items-center gap-2 px-3 lg:px-4 py-2.5 text-sm font-semibold rounded-xl transition-all hover:brightness-110 whitespace-nowrap',
+                menuOpen && 'bg-white/15'
+              )}
+            >
+              {menuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              Plus
+            </button>
+
+            {menuOpen && (
+              <div
+                id="desktop-more-menu"
+                className="absolute right-0 top-full mt-2 w-56 glass-menu rounded-2xl p-2 shadow-2xl z-50"
+              >
+                <nav aria-label="Menu secondaire" className="flex flex-col gap-1">
+                  {MENU_ITEMS.map((item) => {
+                    const isActive = item.href === '/blog' && pathname.startsWith('/blog');
+                    const className = cn(
+                      'nav-glass-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-colors min-h-[44px]',
+                      isActive && 'bg-white/15'
+                    );
+                    if (item.external) {
+                      return (
+                        <a
+                          key={item.label}
+                          href={item.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Instagram Sab-Fit"
+                          className={className}
+                          onClick={() => setMenuOpen(false)}
+                        >
+                          <item.icon className="w-5 h-5 shrink-0" />
+                          <span>{item.label}</span>
+                        </a>
+                      );
+                    }
+                    return (
+                      <Link
+                        key={item.label}
+                        href={item.href}
+                        className={className}
+                        aria-current={isActive ? 'page' : undefined}
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        <item.icon className="w-5 h-5 shrink-0" />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </div>
+            )}
+          </div>
+
+          <Button variant="training" size="sm" className="nav-gloss nav-cta-gloss rounded-lg px-5 lg:px-6 h-10 shadow-lg shadow-training/20 hover:-translate-y-0.5 transition-transform shrink-0" asChild>
+            <a
+              href="/#contact"
+              onClick={(e) => goToHash(e, '/#contact')}
+              className="flex items-center gap-2"
+            >
+              Réserver <ArrowUpRight className="w-4 h-4" />
+            </a>
+          </Button>
+        </div>
+      </div>
+    </nav>
   );
 }

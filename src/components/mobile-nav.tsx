@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Home, Dumbbell, Sparkles, CalendarClock, Instagram, BookOpen, Menu, X } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { scrollToSection, smoothScrollTo, setPendingScroll, consumePendingScroll } from '@/lib/scroll-nav';
 import { cn } from '@/lib/utils';
 import { CONTACT_INFO } from '@/data/content';
 
@@ -27,29 +28,11 @@ const MENU_ITEMS: NavItem[] = [
   { label: 'Instagram', icon: Instagram, href: CONTACT_INFO.instagram, external: true },
 ];
 
-type LenisLike = { scrollTo: (target: number | HTMLElement, opts?: Record<string, unknown>) => void };
-
-function smoothScrollTo(top: number) {
-  const lenis = (window as unknown as { __lenis?: LenisLike }).__lenis;
-  if (lenis) {
-    lenis.scrollTo(top, { duration: 0.8 });
-  } else {
-    window.scrollTo({ top, behavior: 'smooth' });
-  }
-}
-
-function scrollToSection(id: string) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const offset = window.matchMedia('(min-width: 768px)').matches ? 84 : 12;
-  const top = el.getBoundingClientRect().top + window.scrollY - offset;
-  smoothScrollTo(top);
-}
-
 export function MobileNav() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Effet au scroll : la barre reste toujours visible, le verre se densifie
@@ -66,13 +49,26 @@ export function MobileNav() {
     setMenuOpen(false);
   }, [pathname]);
 
-  // Atterrissage sur un ancre (ex. depuis /blog vers /#coaching) : applique l'offset navbar
+  // Atterrissage sur une ancre (navigation SPA ou URL directe) : applique l'offset navbar
   useEffect(() => {
-    if (pathname !== '/' || !window.location.hash) return;
-    const id = decodeURIComponent(window.location.hash.slice(1));
-    const timer = setTimeout(() => scrollToSection(id), 180);
+    if (pathname !== '/') return;
+    const pending = consumePendingScroll();
+    const hashId = window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : null;
+    const id = pending || hashId;
+    if (!id) return;
+    const timer = setTimeout(() => scrollToSection(id), 50);
     return () => clearTimeout(timer);
   }, [pathname]);
+
+  // Préchargement des routes pour une navigation instantanée
+  useEffect(() => {
+    router.prefetch('/blog');
+    if (pathname !== '/') router.prefetch('/');
+  }, [router, pathname]);
+
+  useEffect(() => {
+    if (menuOpen) router.prefetch('/blog');
+  }, [menuOpen, router]);
 
   // Fermer le menu avec Échap
   useEffect(() => {
@@ -133,7 +129,7 @@ export function MobileNav() {
       <div ref={menuRef} className="relative max-w-lg mx-auto pointer-events-auto">
         {/* Menu burger : Blog + Instagram */}
         {menuOpen && (
-          <div id="mobile-more-menu" className="absolute right-0 bottom-full mb-2 w-56 liquid-glass rounded-2xl p-2 shadow-2xl">
+          <div id="mobile-more-menu" className="absolute right-0 bottom-full mb-2 w-56 glass-menu rounded-2xl p-2 shadow-2xl">
             <nav aria-label="Menu secondaire" className="flex flex-col gap-1">
               {MENU_ITEMS.map((item) => {
                 const isActive = item.href === '/blog' && pathname.startsWith('/blog');
@@ -200,9 +196,13 @@ export function MobileNav() {
                     key={item.label}
                     href={item.href}
                     onClick={(e) => {
+                      e.preventDefault();
+                      setMenuOpen(false);
                       if (pathname === '/') {
-                        e.preventDefault();
                         scrollToSection(sectionId);
+                      } else {
+                        setPendingScroll(sectionId);
+                        router.push('/');
                       }
                     }}
                     className={className}
@@ -221,9 +221,12 @@ export function MobileNav() {
                     key={item.label}
                     href="/"
                     onClick={(e) => {
+                      setMenuOpen(false);
+                      e.preventDefault();
                       if (pathname === '/') {
-                        e.preventDefault();
-                        smoothScrollTo(0);
+                        smoothScrollTo(0, 0.25);
+                      } else {
+                        router.push('/');
                       }
                     }}
                     className={className}
@@ -242,6 +245,7 @@ export function MobileNav() {
                   href={item.href}
                   className={className}
                   aria-current={isActive ? 'page' : undefined}
+                  onClick={() => setMenuOpen(false)}
                 >
                   <item.icon className="w-[18px] h-[18px] sm:w-5 sm:h-5 shrink-0" />
                   <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-tight truncate max-w-full">
