@@ -4,6 +4,31 @@
 
 ---
 
+## [2026-12-21/22] — Cartes illustrées & Découvrir, upload photo, blog SEO, navigation, mode nuit (prod)
+
+### 🃏 Cartes prestations & parcours
+- Champ `Service.image` + migration additive ; upload photo dans l'admin via Supabase Storage (bucket `services`, compression client 1600 px, limite Server Actions 8 Mo) ; photo du Soin des pieds mise à jour.
+- Cartes avec photo 16/10, badges, accroche courte, `Découvrir` (modale fiche complète) + `Ajouter au panier`, sans bordure/ombre/cadre coloré (badges seuls), coins arrondis nets.
+- Modale « Compléter votre expérience ? » (suggestions cliquables + détail), panier flottant ouvrable, `Finaliser la réservation` scroll corrigé.
+- Sélecteur de créneaux : calendrier mensuel + créneaux Matin/Après-midi/Soir ; récapitulatif RDV + compte à rebours 15 min ; état « aucun créneau » avec contacts.
+- Filtres : « Tout voir » en dernier, grille centrée si 1-2 résultats, remontée après filtre. Accueil ISR 60 s.
+
+### 📝 Blog & SEO
+- 14 articles uniques (doublon madérothérapie retiré), 10 nouveaux liés aux prestations avec bloc « Prestations associées » vers `/services/...`.
+- Couvertures générées cohérentes (bleu Coaching / rose Massage) dans `/public/img/blog/` ; JSON-LD compatible images absolues.
+
+### 🧭 Navigation & thème
+- Barre mobile et navbar PC unifiées : menu burger « Plus » (Blog + Instagram) flouté opaque, fermeture au clic sur un autre élément ; ancres fiables depuis toutes les pages (SPA + `sessionStorage`, scroll Lenis partagé, `scroll-padding-top`, prefetch) ; Créneaux retiré, Accueil retiré du PC (logo = accueil), navbar compacte.
+- Logo et bouton Réserver en verre translucide + `mix-blend`.
+- **Mode nuit** : bouton Lune/Soleil encadré (bars, admin, `/dispo`), mémorisé, `prefers-color-scheme`, script anti-flash, overrides CSS globaux (site + admin + login + dispo), témoignages corrigés.
+
+### 🧹 Textes & tests prod
+- Cohérence des textes (chiffres, horaires, tutoiement, « soins réservés aux femmes », FAQ, tarifs, footer), visuels 3D par section (éclair Coaching, bulles bleues « Pourquoi choisir », fleur Self Care, diamant noir FAQ).
+- Test réel paiement 1 € + remboursement en prod validé (webhooks, emails, Google Calendar, libération du créneau) ; Google Calendar connecté en prod.
+- Guide PDF Sabrina : `docs/delivery_package/GUIDE_SABRINA_NOUVEAUTES.pdf`.
+
+---
+
 ## [2026-12-15] — Visuels 3D par section & Chantier 1 (nettoyage catalogue)
 
 ### 🎨 Visuels 3D uniques par section (`ui/abstract-shape.tsx`)

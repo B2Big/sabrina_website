@@ -1,8 +1,8 @@
 # Contexte du Projet Sabrina Coaching
 
-**Dernière mise à jour** : 2026-12-14 (soir)
+**Dernière mise à jour** : 2026-12-22
 **Version** : Booking complet + Outil dispo Sabrina + Planning de cours collectifs
-**Session** : 2026-12-14 (voir `docs/sessions/2026-12/SESSION_2026-12-14.md`)
+**Session** : 2026-12-21/22 (voir `docs/sessions/2026-12/SESSION_2026-12-22.md`) — dernière session 14/15/12 : `SESSION_2026-12-14.md`
 
 ---
 
@@ -343,3 +343,15 @@ Formulaire → Création DB → Session Stripe → Redirection paiement
 **Projet déployé et stabilisé.** Livrable pour l'usage (coach solo, faible volume), avec les
 vérifications manuelles listées ci-dessus avant remise (paiement réel, emails, `/dispo` mobile).
 
+---
+
+## 13. Mises à jour récentes (2026-12-21/22) — DÉPLOYÉES en prod (`main` @ `17f13f8`)
+
+- **Cartes & réservation** : `Service.image` + upload photo Supabase Storage dans l'admin (compression client, limite Server Actions 8 Mo) ; cartes photo 16/10 + `Découvrir` (fiche modale) + panier, sans bordures/cadres ; modale « Compléter votre expérience » ; panier flottant ouvrable ; calendrier de créneaux Matin/AM/Soir ; récapitulatif + compte à rebours du verrou 15 min ; état « aucun créneau » avec contacts ; accueil ISR 60 s.
+- **Blog SEO** : 14 articles (doublon retiré), articles liés aux prestations avec liens `/services/...`, couvertures générées cohérentes (`/public/img/blog/`), sitemap auto.
+- **Navigation** : barre mobile et navbar PC unifiées (burger « Plus » Blog+Instagram flouté, Réserver, thème), ancres fiables multi-pages (SPA + scroll Lenis partagé + prefetch + `scroll-padding-top`), navbar compacte, logo/CTA verre translucide.
+- **Mode nuit** : bouton Lune/Soleil (navbar, barre mobile, admin, `/dispo`), préférence système + mémorisation, couverture site public + dashboard admin + login + dispo, témoignages corrigés.
+- **Textes** : harmonisations (chiffres, horaires, vouvoiement, femmes-uniquement, FAQ, tarifs, footer) ; visuels 3D par section (éclair, bulles bleues, fleur, diamant).
+- **Prod validée** : paiement Stripe réel 1 € + webhook + emails + `.ics` + Google Calendar, puis remboursement (statut `annule`, créneau libéré, événement supprimé). Google Calendar connecté en prod.
+- **Livrable** : `docs/delivery_package/GUIDE_SABRINA_NOUVEAUTES.pdf`.
+- **Reste** : décisions produit (35 €/50 € Séance Individuelle, Duo/Trio, Avis Vérifiés, BPJEPS), monitoring + tests auto, supprimer `.rotated-passwords.txt` après sauvegarde, base prod partagée avec le local.
