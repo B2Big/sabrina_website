@@ -455,12 +455,10 @@ export function ServiceCard({ service, index, isNew, allServices }: ServiceCardP
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         className={cn(
-          "group relative h-full bg-white p-3 md:p-5 lg:p-6 flex flex-col overflow-hidden transition-all duration-300 sketch-card",
-          (isPopular || isBestValue)
-            ? "border-[3px] z-10"
-            : "",
-          (isPopular || isBestValue) && isCoaching ? "border-blue-600 shadow-[0_0_30px_rgba(37,99,235,0.35)]" : "",
-          (isPopular || isBestValue) && !isCoaching ? "border-rose-600 shadow-[0_0_30px_rgba(225,29,72,0.35)]" : ""
+          "group relative h-full bg-white p-3 md:p-5 lg:p-6 flex flex-col overflow-hidden transition-all duration-300",
+          // Cartes avec illustration : pas de bordure ni de cadre coloré (les badges suffisent)
+          service.image ? "rounded-2xl border-0 shadow-none" : "sketch-card",
+          (isPopular || isBestValue) ? "z-10" : ""
         )}
       >
 
@@ -492,7 +490,7 @@ export function ServiceCard({ service, index, isNew, allServices }: ServiceCardP
 
         {/* Illustration */}
         {service.image ? (
-          <div className="relative -mx-3 -mt-3 md:-mx-5 md:-mt-5 lg:-mx-6 lg:-mt-6 mb-3 md:mb-4 aspect-[16/10] overflow-hidden bg-slate-100">
+          <div className="relative -mx-3 -mt-3 md:-mx-5 md:-mt-5 lg:-mx-6 lg:-mt-6 mb-3 md:mb-4 aspect-[16/10] overflow-hidden">
             <Image
               src={service.image}
               alt={service.title}
