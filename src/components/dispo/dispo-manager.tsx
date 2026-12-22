@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
+import { ThemeToggle } from '@/components/theme-toggle';
 import {
   dispoGetData,
   dispoToggleHour,
@@ -380,11 +381,14 @@ export function DispoManager({ token }: { token: string }) {
     <div className="min-h-screen bg-white [&_h1]:font-sans [&_h2]:font-sans [&_h3]:font-sans [&_h4]:font-sans [&_button]:font-sans [&_a]:font-sans [&_p]:font-sans [&_span]:font-sans [&_input]:font-sans [&_select]:font-sans">
       <div className="max-w-4xl mx-auto px-3 py-6 space-y-6">
         {/* Header */}
-        <header className="mb-6">
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Mes disponibilités</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Choisissez un badge (ou un nom libre), puis touchez les cases pour proposer des créneaux. Les cases rouges sont déjà réservées.
-          </p>
+        <header className="mb-6 flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Mes disponibilités</h1>
+            <p className="text-sm text-slate-500 mt-1">
+              Choisissez un badge (ou un nom libre), puis touchez les cases pour proposer des créneaux. Les cases rouges sont déjà réservées.
+            </p>
+          </div>
+          <ThemeToggle variant="panel" className="shrink-0" />
         </header>
 
         {/* Interrupteur global : réservations ouvertes / fermées */}

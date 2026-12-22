@@ -107,6 +107,12 @@ export default function RootLayout({
   return (
     <html lang="fr" className="scroll-smooth">
       <head>
+        {/* Thème clair/sombre appliqué avant le premier rendu (évite le flash) */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('sab-theme');var d=t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}})();`,
+          }}
+        />
         <StructuredData />
         {/* Preconnect pour les ressources externes - optimisation mobile */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />

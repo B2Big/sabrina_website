@@ -13,6 +13,7 @@ import { AuditLogPanel } from '@/components/admin/audit-log'
 import { BookingManager } from '@/components/admin/booking-manager'
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
+import { ThemeToggle } from '@/components/theme-toggle'
 
 interface AdminDashboardProps {
   services: any[]
@@ -137,13 +138,16 @@ export function AdminDashboard({ services, promotions, newsletterSubscribers, ne
             </div>
           </div>
           
-          {/* Bouton déconnexion plus visible */}
-          <button 
-            onClick={handleSignOut} 
-            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 rounded-xl font-medium text-sm transition-all shadow-sm"
-          >
-            <LogOut size={16} /> Déconnexion
-          </button>
+          {/* Actions : thème + déconnexion */}
+          <div className="flex items-center gap-2">
+            <ThemeToggle variant="panel" />
+            <button 
+              onClick={handleSignOut} 
+              className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 rounded-xl font-medium text-sm transition-all shadow-sm"
+            >
+              <LogOut size={16} /> Déconnexion
+            </button>
+          </div>
         </div>
 
         {/* Tabs avec onglet Audit */}

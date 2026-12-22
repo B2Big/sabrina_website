@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Home, Dumbbell, Sparkles, CalendarClock, Instagram, BookOpen, Menu, X } from 'lucide-react';
+import { Home, Dumbbell, Sparkles, CalendarCheck, Instagram, BookOpen, Menu, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { scrollToSection, smoothScrollTo, setPendingScroll, consumePendingScroll } from '@/lib/scroll-nav';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { cn } from '@/lib/utils';
 import { CONTACT_INFO } from '@/data/content';
 
@@ -20,7 +21,7 @@ const MAIN_ITEMS: NavItem[] = [
   { label: 'Accueil', icon: Home, href: '/' },
   { label: 'Coaching', icon: Dumbbell, href: '/#coaching' },
   { label: 'Massage', icon: Sparkles, href: '/#massage' },
-  { label: 'Créneaux', icon: CalendarClock, href: '/#creneaux' },
+  { label: 'Réserver', icon: CalendarCheck, href: '/#contact' },
 ];
 
 const MENU_ITEMS: NavItem[] = [
@@ -254,6 +255,9 @@ export function MobileNav() {
                 </Link>
               );
             })}
+
+            {/* Bouton mode nuit / jour */}
+            <ThemeToggle className="flex-none w-9 h-9 rounded-xl" />
 
             {/* Burger : Blog + Instagram */}
             <button

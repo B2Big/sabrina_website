@@ -3,16 +3,16 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Dumbbell, Sparkles, CalendarClock, Instagram, BookOpen, Menu, X, ArrowUpRight } from 'lucide-react';
+import { Dumbbell, Sparkles, Instagram, BookOpen, Menu, X, ArrowUpRight } from 'lucide-react';
 import { Button } from './ui/button';
 import { CONTACT_INFO } from '@/data/content';
 import { cn } from '@/lib/utils';
 import { scrollToSection, smoothScrollTo, setPendingScroll, consumePendingScroll } from '@/lib/scroll-nav';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 const MAIN_ITEMS = [
   { label: 'Coaching', icon: Dumbbell, href: '/#coaching' },
   { label: 'Massage', icon: Sparkles, href: '/#massage' },
-  { label: 'Créneaux', icon: CalendarClock, href: '/#creneaux' },
 ];
 
 const MENU_ITEMS = [
@@ -102,13 +102,13 @@ export function Navbar() {
     >
       <div
         ref={menuRef}
-        className="pointer-events-auto relative liquid-glass rounded-full px-2 py-2 flex items-center gap-1 md:gap-2 max-w-3xl w-full justify-between"
+        className="pointer-events-auto relative liquid-glass rounded-full px-2 py-2 flex items-center gap-2 max-w-full"
       >
         {/* Logo */}
         <Link
           href="/"
           onClick={goHome}
-          className="nav-gloss nav-logo-gloss text-white px-5 py-2.5 rounded-lg font-black tracking-tight transition-transform hover:-translate-y-0.5 flex items-center shrink-0"
+          className="nav-gloss nav-logo-gloss text-white px-4 py-2.5 rounded-lg font-black tracking-tight transition-transform hover:-translate-y-0.5 flex items-center shrink-0"
           itemProp="url"
           aria-label="Sab-Fit Coaching Fitness et Massage - Accueil"
         >
@@ -117,11 +117,11 @@ export function Navbar() {
         </Link>
 
         {/* Liens principaux — mêmes entrées que la barre mobile */}
-        <ul className="flex items-center gap-0.5 md:gap-1 px-1" role="menubar">
+        <ul className="flex items-center gap-0.5 px-1" role="menubar">
           {MAIN_ITEMS.map((item) => {
             const isActive = item.href === '/' && pathname === '/';
             const className = cn(
-              'nav-glass-item flex items-center gap-2 px-3 lg:px-4 py-2.5 text-sm font-semibold rounded-xl transition-all hover:brightness-110 whitespace-nowrap',
+              'nav-glass-item flex items-center gap-2 px-3 py-2.5 text-sm font-semibold rounded-xl transition-all hover:brightness-110 whitespace-nowrap',
               isActive && 'bg-white/15'
             );
 
@@ -161,7 +161,7 @@ export function Navbar() {
         </ul>
 
         {/* Actions : menu Plus (Blog + Instagram) + CTA Réserver */}
-        <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <div className="relative">
             <button
               type="button"
@@ -170,7 +170,7 @@ export function Navbar() {
               aria-controls="desktop-more-menu"
               aria-label={menuOpen ? 'Fermer le menu' : 'Plus de liens (Blog, Instagram)'}
               className={cn(
-                'nav-glass-item flex items-center gap-2 px-3 lg:px-4 py-2.5 text-sm font-semibold rounded-xl transition-all hover:brightness-110 whitespace-nowrap',
+                'nav-glass-item flex items-center gap-2 px-3 py-2.5 text-sm font-semibold rounded-xl transition-all hover:brightness-110 whitespace-nowrap',
                 menuOpen && 'bg-white/15'
               )}
             >
@@ -224,7 +224,9 @@ export function Navbar() {
             )}
           </div>
 
-          <Button variant="training" size="sm" className="nav-gloss nav-cta-gloss rounded-lg px-5 lg:px-6 h-10 shadow-lg shadow-training/20 hover:-translate-y-0.5 transition-transform shrink-0" asChild>
+          <ThemeToggle />
+
+          <Button variant="training" size="sm" className="nav-gloss nav-cta-gloss rounded-lg px-5 h-10 shadow-lg shadow-training/20 hover:-translate-y-0.5 transition-transform shrink-0" asChild>
             <a
               href="/#contact"
               onClick={(e) => goToHash(e, '/#contact')}
